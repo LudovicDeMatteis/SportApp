@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Text, View, Pressable, TextInput, StyleSheet, FlatList } from "react-native";
 import { useLocalSearchParams, Stack, router } from "expo-router";
 import { styles } from "../../../styles";
@@ -46,6 +46,41 @@ export default function ProgramEditScreen() {
   //
   const [nextBlocItemId, setNextBlocItemId] = useState<number>(1);
 
+  const extractIdNumber = (id: string | undefined, prefix: string): number => {
+    if (!id || !id.startsWith(prefix)) return 0;
+    const num = parseInt(id.slice(prefix.length), 10);
+    return Number.isNaN(num) ? 0 : num;
+  };
+
+  const syncNextIds = (extraItems: BlocItem[] = []) => {
+    let maxBlocNum = 0;
+    let maxItemNum = 0;
+
+    for (const bloc of programBlocs ?? []) {
+      const blocNum = extractIdNumber(bloc.blocId, "bloc-");
+      if (blocNum > maxBlocNum) {
+        maxBlocNum = blocNum;
+      }
+
+      for (const item of bloc.items ?? []) {
+        const itemNum = extractIdNumber(item.instanceId, "ex-");
+        if (itemNum > maxItemNum) {
+          maxItemNum = itemNum;
+        }
+      }
+    }
+
+    for (const item of extraItems) {
+      const itemNum = extractIdNumber(item.instanceId, "ex-");
+      if (itemNum > maxItemNum) {
+        maxItemNum = itemNum;
+      }
+    }
+
+    setNextBlocId(maxBlocNum + 1);
+    setNextBlocItemId(maxItemNum + 1);
+  };
+
   const handleProgramEditAccept = () => {
     setProgramNameEmptyError(false);
     setProgramNameExistsError(false);
@@ -73,6 +108,7 @@ export default function ProgramEditScreen() {
   };
 
   const handleButtonNewBloc = () => {
+    syncNextIds();
     setAddBlocModalTitle("Nouveau Bloc");
 
     setNewBlocId("");
@@ -85,6 +121,7 @@ export default function ProgramEditScreen() {
   }
   
   const handleEditBloc = (item: Bloc) => {
+    syncNextIds(item.items);
     setAddBlocModalTitle("Modifier le bloc");
     
     setNewBlocId(item.blocId);
@@ -276,7 +313,7 @@ const handleNewBlocAccept = () => {
                   {item.items.map((exerciseItem, exIndex) => (
                     <View key={exerciseItem.instanceId || exIndex} style={styles.blocCardExerciseItemRow}>
                       <Text style={styles.blocCardExerciseName} numberOfLines={1}>
-                        - {exerciseItem.exercise.name}
+- {exerciseItem.exercise.name}
                       </Text>
                       <Text style={styles.blocCardExerciseDetails}>
                         {exerciseItem.reps ? `${exerciseItem.reps} ${exerciseItem.type === "reps" ? "reps" : "s"}` : ""} 

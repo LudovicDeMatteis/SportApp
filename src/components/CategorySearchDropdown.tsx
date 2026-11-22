@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { View, TextInput, FlatList, Pressable, Text, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Category } from "../../context/CategoriesContext.tsx";
@@ -21,13 +21,18 @@ export function CategorySearchDropdown({
 
   const existingIds = new Set(selectedCategories.map((item) => item.id));
 
-  const filteredCategories = categories.filter((cat) => {
-    const matchesSearch = cat.name
-      .toLowerCase()
-      .includes(searchQuery.toLowerCase().trim());
-    const isNotAlreadyAdded = !existingIds.has(cat.id);
-    return matchesSearch && isNotAlreadyAdded;
-  });
+  const filteredCategories = useMemo(() => {
+    const baseList = categories.filter((cat) => {
+      const matchesSearch = cat.name
+	.toLowerCase()
+	.includes(searchQuery.toLowerCase().trim());
+      const isNotAlreadyAdded = !existingIds.has(cat.id);
+      return matchesSearch && isNotAlreadyAdded;
+    });
+    return [...baseList].sort((a, b) =>
+      a.name.localeCompare(b.name, "fr", { sensitivity: "base" })
+    );
+  }, [categories]);
 
   return (
     <View style={{ position: "relative", zIndex: 10, marginBottom: 10 }}>

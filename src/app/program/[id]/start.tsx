@@ -131,7 +131,6 @@ export default function ProgramStartScreen() {
     intervalRef.current = null;
     setIsRunning(false);
     setShowCongratsModal(true);
-    console.log("End programme");
   };
 
   const gotoNextExercise = () => {
@@ -237,7 +236,6 @@ export default function ProgramStartScreen() {
         <Text style={[styles.headerTitle, { flex: 1 }]} numberOfLines={1}>{program.name}</Text>
       </View>
 
-      {/* Informations de l'exercice ou de la pause en cours */}
       {(isOnBlocBreak || isOnExerciseBreak) ? (
         <View style={[localStyles.cardInfo]}>
           <Text style={localStyles.blocIndicator}>Bloc {currentBlocIndex + 1} (Tour {currentBlocRepsCounter}/{currentBloc.reps})</Text>
@@ -263,10 +261,29 @@ export default function ProgramStartScreen() {
       )}
 
       {/* Affichage du Chrono */}
-      <View style={localStyles.timerContainer}>
+      <Pressable onPress={isRunning ? onPressPause : onPressPlay} style={[localStyles.timerContainer, {marginTop: 50}]}>
         <Text style={localStyles.timerText}>
           {time}s
         </Text>
+      </Pressable>
+
+      <View style={[localStyles.cardInfo, {marginTop: "25%", marginBottom: 40}]}>
+	<Text style={localStyles.blocIndicator}>Prochain exercice :</Text>
+	<Text style={localStyles.exerciseName}>
+	  {
+	    (currentBlocItemIndex == currentBloc.items.length - 1) 
+	      ? (
+		  (currentBlocRepsCounter == currentBloc.reps)
+		  ? (
+		    (currentBlocIndex == programBlocs.length - 1)
+		    ? "Fin !" // Last item of the last rep of the last bloc
+		    : programBlocs[currentBlocIndex + 1].items[0].exercice.name // Last item of the last rep but not the last bloc
+		  )
+		  : currentBloc.items[0].exercise.name // Last item of the bloc but not last rep of the bloc
+		)
+	      : currentBloc.items[currentBlocItemIndex + 1].exercise.name  // Not the last item of the bloc
+	  }
+	</Text>
       </View>
 
       {/* Boutons de contrôle */}

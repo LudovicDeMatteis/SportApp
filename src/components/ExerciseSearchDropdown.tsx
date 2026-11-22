@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { View, TextInput, FlatList, Pressable, Text, StyleSheet, Keyboard } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Exercise } from "../../context/ExercisesContext.tsx";
@@ -19,13 +19,18 @@ export function ExerciseSearchDropdown({
 
   const existingIds = new Set(selectedExercises.map((item) => item.id));
 
-  const filteredExercises = exercises.filter((ex) => {
-    const matchesSearch = ex.name
-      .toLowerCase()
-      .includes(searchQuery.toLowerCase().trim());
-    const isNotAlreadyAdded = !existingIds.has(ex.id);
-    return matchesSearch && isNotAlreadyAdded;
-  });
+  const filteredExercises = useMemo(() => {
+    const baseList = exercises.filter((ex) => {
+      const matchesSearch = ex.name
+	.toLowerCase()
+	.includes(searchQuery.toLowerCase().trim());
+      const isNotAlreadyAdded = !existingIds.has(ex.id);
+      return matchesSearch && isNotAlreadyAdded;
+    });
+    return [...baseList].sort((a, b) =>
+      a.name.localeCompare(b.name, "fr", { sensitivity: "base" })
+    );
+  }, [exercises]);
 
   return (
     <View style={{ position: "relative", zIndex: 10, marginBottom: 10 }}>
