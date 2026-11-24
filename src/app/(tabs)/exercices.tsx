@@ -91,10 +91,10 @@ export default function BibliothequeScreen() {
   const filteredAndSortedExercises = useMemo(() => {
     const baseList =
       isFilterEnabled && selectedFilterCategories.length > 0
-        ? exercises.filter((ex) =>
-            ex.categories.some((cat) =>
-              selectedFilterCategories.some((selected) => selected.id === cat.id)
-            )
+        ? exercises.filter((ex) => 
+	    selectedFilterCategories.every((selected) =>
+	      ex.categories.some((cat) => cat.id === selected.id)
+	    )
           )
         : exercises;
 
@@ -199,7 +199,7 @@ export default function BibliothequeScreen() {
           <Pressable onPress={() => router.push(`/exercise/${item.id}`)}>
             <View style={styles.card}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                <View style={{ flexShrink: 1, marginRight: 8 }}>
+                <View style={{ marginRight: 8 }}>
                   <Text style={styles.cardTitle} numberOfLines={1}>
                     {item.name}
                   </Text>

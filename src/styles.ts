@@ -109,7 +109,6 @@ export const styles = StyleSheet.create({
   },
   bubblesContainer: {
     flexDirection: "row",
-    flexWrap: "wrap",
     gap: 8,
   },
   exercisesCategoriesContainer: {
@@ -117,7 +116,6 @@ export const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "flex-start", 
     alignItems: "center",
-    gap: 6, 
     overflowX: "scroll",
   },
   bubbleList: {
@@ -135,7 +133,6 @@ export const styles = StyleSheet.create({
     color: "#1b3022",
     textAlign: "center",
   },
-
   // MODAL MORE OPTIONS
   optionModalBackdrop: {
     flex: 1,
@@ -461,5 +458,20 @@ export const styles = StyleSheet.create({
     color: "#ffffff",
     fontWeight: "800",
   },
-
+  programStartButton: {
+    backgroundColor: "#1b3022",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 10,
+    marginBottom: 50,
+    marginHorizontal: "15%",
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  programStartButtonText: {
+    color: "#fff",
+    fontSize: 18,
+    marginLeft: 10,
+  },
 });

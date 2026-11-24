@@ -127,6 +127,11 @@ export default function ProgramDetailScreen() {
         onClose={() => setDeleteExerciseConfirm(false)}
         onConfirm={deleteProgramFromList}
       />
+
+      <Pressable style={styles.programStartButton} onPress={handleStartProgram}>
+	<Ionicons name="stopwatch-outline" size={24} color="#ffffff" />
+	<Text style={styles.programStartButtonText}>Lancer le programme</Text>
+      </Pressable>
     </View>
   );
 }

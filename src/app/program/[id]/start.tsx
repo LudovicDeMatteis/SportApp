@@ -3,6 +3,7 @@ import { Text, View, Pressable, StyleSheet, Modal } from "react-native";
 import { useLocalSearchParams, Stack, router } from "expo-router";
 import { styles } from "../../../styles";
 import { Ionicons } from "@expo/vector-icons";
+import { useAudioPlayer } from "expo-audio";
 
 import { usePrograms, Bloc, BlocItem } from "../../../context/ProgramContext.tsx";
 
@@ -20,12 +21,27 @@ export default function ProgramStartScreen() {
   const [isOnExerciseBreak, setIsOnExerciseBreak] = useState<boolean>(false);
   const [isOnBlocBreak, setIsOnBlocBreak] = useState<boolean>(false);
   const [hasStartedProgram, setHasStartedProgram] = useState<boolean>(false); // Indique si le premier play a été lancé
+  const [isSoundEnabled, setIsSoundEnabled] = useState<boolean>(true);
   //
   const [showCongratsModal, setShowCongratsModal] = useState<boolean>(false);
   
-
   const intervalRef = useRef<any>(null);
   const startTimeRef = useRef<number>(0);
+  const hasPlayedCountdownSoundRef = useRef<boolean>(false);
+  const isSoundEnabledRef = useRef<boolean>(true);
+
+  const playerStartEx = useAudioPlayer(require("../../../../assets/sounds/censor-beep-3.mp3"));
+
+  useEffect(() => {
+    isSoundEnabledRef.current = isSoundEnabled;
+    if (!isSoundEnabled) {
+      try {
+        playerStartEx.pause();
+      } catch (e) {
+        console.log("Erreur mise en pause du son :", e);
+      }
+    }
+  }, [isSoundEnabled, playerStartEx]);
 
   const program = programs.find((prg) => prg.id === id);
   if (!program) {
@@ -41,12 +57,12 @@ export default function ProgramStartScreen() {
   const currentBloc = programBlocs[currentBlocIndex];
   const currentItem = currentBloc?.items[currentBlocItemIndex];
 
-  // --- GESTION DU TEMPS SELON L'ÉTAT (EXERCICE OU PAUSE) ---
   useEffect(() => {
     clearInterval(intervalRef.current);
     intervalRef.current = null;
     setIsRunning(false);
     setHasStarted(false);
+    hasPlayedCountdownSoundRef.current = false;
 
     let initialDuration = 0;
 
@@ -78,17 +94,26 @@ export default function ProgramStartScreen() {
     }
   }, [currentBlocIndex, currentBlocItemIndex, currentBlocRepsCounter, isOnExerciseBreak, isOnBlocBreak]);
 
+  const playStartExSound = async () => {
+    if (!isSoundEnabledRef.current) return;
+    try {
+      await playerStartEx.seekTo(0);
+      playerStartEx.play();
+    } catch (e) {
+      console.log("Erreur lecture son :", e);
+    }
+  };
+
+  const toggleSound = () => {
+    setIsSoundEnabled((prev) => !prev);
+  };
+
   const startTimer = (durationOverride?: number) => {
     if (intervalRef.current) return;
-
-    // On marque le programme comme démarré dès le premier lancement
     setHasStartedProgram(true);
-
-    // On a un decompte si on est en pause ou avec un exercise en secondes
     const isCountdown = isOnExerciseBreak || isOnBlocBreak || (currentItem.type === "seconds");
-    const targetDuration = durationOverride !== undefined ? durationOverride : time; // Le temps initial 
-
-    if (targetDuration <= 0 && isCountdown) return; // TODO check if I need to changeexercise
+    const targetDuration = durationOverride !== undefined ? durationOverride : time;
+    if (targetDuration <= 0 && isCountdown) return; 
 
     startTimeRef.current = Date.now();
     const initialTime = time;
@@ -98,6 +123,10 @@ export default function ProgramStartScreen() {
 
       if (isCountdown) {
         const remaining = targetDuration - elapsed;
+        if (remaining <= 1 && !hasPlayedCountdownSoundRef.current) {
+          hasPlayedCountdownSoundRef.current = true;
+          playStartExSound();
+        }
         if (remaining <= 0) {
           setTime(0);
           clearInterval(intervalRef.current);
@@ -229,15 +258,22 @@ export default function ProgramStartScreen() {
       <Stack.Screen options={{ headerShown: false }} />
 
       {/* Header */}
-      <View style={{ flexDirection: "row", justifyContent: "flex-start", alignItems: "center", marginBottom: 30, gap: 20 }}>
-        <Pressable onPress={() => router.back()}>
-          <Ionicons name="arrow-back-circle-outline" size={35} color={"#1b3022"} />
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 30, gap: 12 }}>
+	<Pressable onPress={() => router.back()}>
+	  <Ionicons name="arrow-back-circle-outline" size={35} color={"#1b3022"} />
+	</Pressable>
+	<Text style={[styles.headerTitle]}>{program.name}</Text>
+        <Pressable onPress={toggleSound} style={localStyles.soundButton} accessibilityLabel={isSoundEnabled ? "Couper le son" : "Activer le son"}>
+          <Ionicons
+            name={isSoundEnabled ? "volume-high-outline" : "volume-mute-outline"}
+            size={24}
+            color={isSoundEnabled ? "#1b3022" : "#8c9a92"}
+          />
         </Pressable>
-        <Text style={[styles.headerTitle, { flex: 1 }]} numberOfLines={1}>{program.name}</Text>
       </View>
 
       {(isOnBlocBreak || isOnExerciseBreak) ? (
-        <View style={[localStyles.cardInfo]}>
+        <View style={[localStyles.cardInfo, {backgroundColor: "#dbfbbc"}]}>
           <Text style={localStyles.blocIndicator}>Bloc {currentBlocIndex + 1} (Tour {currentBlocRepsCounter}/{currentBloc.reps})</Text>
           <Text style={localStyles.exerciseName}>Pause</Text>
           <View style={localStyles.targetBadge}>
@@ -247,7 +283,7 @@ export default function ProgramStartScreen() {
           </View>
         </View>
       ) : (
-        <View style={localStyles.cardInfo}>
+        <View style={[localStyles.cardInfo, {backgroundColor: "#FBBCBC"}]}>
           <Text style={localStyles.blocIndicator}>Bloc {currentBlocIndex + 1} (Tour {currentBlocRepsCounter}/{currentBloc.reps})</Text>
           <Text style={localStyles.exerciseName}>{currentItem.exercise.name}</Text>
           <View style={localStyles.targetBadge}>
@@ -267,27 +303,27 @@ export default function ProgramStartScreen() {
         </Text>
       </Pressable>
 
-      <View style={[localStyles.cardInfo, {marginTop: "25%", marginBottom: 40}]}>
-	<Text style={localStyles.blocIndicator}>Prochain exercice :</Text>
-	<Text style={localStyles.exerciseName}>
-	  {
-	    (currentBlocItemIndex == currentBloc.items.length - 1) 
-	      ? (
-		  (currentBlocRepsCounter == currentBloc.reps)
-		  ? (
-		    (currentBlocIndex == programBlocs.length - 1)
-		    ? "Fin !" // Last item of the last rep of the last bloc
-		    : programBlocs[currentBlocIndex + 1].items[0].exercice.name // Last item of the last rep but not the last bloc
-		  )
-		  : currentBloc.items[0].exercise.name // Last item of the bloc but not last rep of the bloc
-		)
-	      : currentBloc.items[currentBlocItemIndex + 1].exercise.name  // Not the last item of the bloc
-	  }
-	</Text>
+      <View style={[localStyles.cardInfo, {marginTop: "15%", marginBottom: "15%"}]}>
+        <Text style={localStyles.blocIndicator}>Prochain exercice :</Text>
+        <Text style={localStyles.exerciseName}>
+          {
+            (currentBlocItemIndex == currentBloc.items.length - 1) 
+              ? (
+                  (currentBlocRepsCounter == currentBloc.reps)
+                  ? (
+                    (currentBlocIndex == programBlocs.length - 1)
+                    ? "Fin !" // Last item of the last rep of the last bloc
+                    : programBlocs[currentBlocIndex + 1].items[0].exercise.name // Last item of the last rep but not the last bloc
+                  )
+                  : currentBloc.items[0].exercise.name // Last item of the bloc but not last rep of the bloc
+                )
+              : currentBloc.items[currentBlocItemIndex + 1].exercise.name  // Not the last item of the bloc
+          }
+        </Text>
       </View>
 
       {/* Boutons de contrôle */}
-      <View style={{ flexDirection: "row", justifyContent: "space-around", alignItems: "center", paddingHorizontal: 30, marginTop: 40 }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-around", alignItems: "center", paddingHorizontal: 30, marginTop: 0 }}>
         <Pressable onPress={gotoPreviousExercise} style={localStyles.controlButton}>
           <Ionicons name="play-skip-back-outline" size={28} color={"#1b3022"} />
         </Pressable>
@@ -302,27 +338,32 @@ export default function ProgramStartScreen() {
       </View>
 
       <Modal
-	visible={showCongratsModal}
-	transparent={true}
-	animationType="fade"
-	onRequestClose={() => setShowCongratsModal(false)}
+        visible={showCongratsModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowCongratsModal(false)}
       >
-	<Pressable style={styles.congratsModalBackdrop} onPress={() => setShowCongratsModal(false)}>
-	  <View style={styles.congratsModalContainer}>
-	    <Text style={styles.congratsModalTitle}> Fin du programme ! </Text>
-	    <Text style={styles.congratsModalTitle}> Bravo ! </Text>
-	    <Pressable style={styles.congratsModalButton} onPress={() => { setShowCongratsModal(false); router.back(); }}>
-	      <Ionicons name="close-outline" size={20} color="#ffffff" />
-	      <Text style={styles.congratsModalButtonText}>Sortir</Text>
-	    </Pressable>
-	  </View>
-	</Pressable>
+        <Pressable style={styles.congratsModalBackdrop} onPress={() => setShowCongratsModal(false)}>
+          <View style={styles.congratsModalContainer}>
+            <Text style={styles.congratsModalTitle}> Fin du programme ! </Text>
+            <Text style={styles.congratsModalTitle}> Bravo ! </Text>
+            <Pressable style={styles.congratsModalButton} onPress={() => { setShowCongratsModal(false); router.back(); }}>
+              <Ionicons name="close-outline" size={20} color="#ffffff" />
+              <Text style={styles.congratsModalButtonText}>Sortir</Text>
+            </Pressable>
+          </View>
+        </Pressable>
       </Modal>
     </View>
   );
 }
 
 const localStyles = StyleSheet.create({
+  soundButton: {
+    padding: 8,
+    borderRadius: 20,
+    backgroundColor: "#f0f2f1",
+  },
   cardInfo: {
     backgroundColor: "#f0f2f1",
     padding: 20,
@@ -332,25 +373,23 @@ const localStyles = StyleSheet.create({
   },
   blocIndicator: {
     fontSize: 14,
-    color: "#8c9a92",
     fontWeight: "600",
     marginBottom: 5,
   },
   exerciseName: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: "bold",
     color: "#1b3022",
     textAlign: "center",
     marginBottom: 10,
   },
   targetBadge: {
-    backgroundColor: "#fff",
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 2,
     borderRadius: 8,
   },
   targetText: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: "600",
     color: "#1b3022",
   },

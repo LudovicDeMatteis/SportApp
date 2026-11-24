@@ -18,9 +18,12 @@ export function CategoryBubbles({ categories, onRemove, singleLine = false }: Ca
       style={[
         styles.bubblesContainer,
         singleLine && {
-          flexDirection: "row",
           flexWrap: "nowrap",
-          overflow: "hidden",
+        },
+        !singleLine && {
+          flexWrap: "wrap",
+	  alignItems: "center",
+	  justifyContent: "center",
         },
       ]}
     >
