@@ -474,4 +474,20 @@ export const styles = StyleSheet.create({
     fontSize: 18,
     marginLeft: 10,
   },
+  newEntryButton: {
+    backgroundColor: "#1b3022",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 10,
+    marginBottom: 50,
+    marginHorizontal: "10%",
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  newEntryButtonText: {
+    color: "#fff",
+    fontSize: 18,
+    marginLeft: 10,
+  },
 });

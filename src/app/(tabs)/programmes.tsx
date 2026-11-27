@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router"; 
 import { styles } from "../../styles";
 import { usePrograms } from "../../context/ProgramContext";
-import {NewProgramModal } from "../../components/NewProgramModal.tsx"
+import { NewProgramModal } from "../../components/NewProgramModal.tsx"
 
 export default function ProgrammesScreen() {
   const { programs, addEmptyProgram, deleteProgram } = usePrograms();

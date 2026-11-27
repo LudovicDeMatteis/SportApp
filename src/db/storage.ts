@@ -99,4 +99,29 @@ export async function saveCategories(categories: Category[]): Promise<void> {
   }
 }
 
+export interface PlanningEntry {
+  id: string;
+  program_id: string;
+  weekday: string;
+  repeat: number; // 0=ponctuel, 1=weekly, 2=every two weeks
+  start_date: string;
+  end_date: string;
+}
 
+export async function getPlanningEntries(): Promise<PlanningEntry[]> {
+  try {
+    const data = await AsyncStorage.getItem(PLANNING_KEY);
+    return data ? JSON.parse(data) : [];
+  } catch (error) {
+    console.error("Error getting planning data", error)
+    return [];
+  }
+}
+
+export async function savePlanningEntries(entries: PlanningEntries[]): Promise<void> {
+  try {
+    await AsyncStorage.setItem(PLANNING_KEY, JSON.stringify(entries));
+  } catch (error) {
+    console.error("Error when saving planning entries", error);
+  }
+}
