@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { Text, View, FlatList, Pressable, StyleSheet } from "react-native";
+import { Text, View, FlatList, Pressable, StyleSheet, Alert } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, router } from "expo-router";
 import { styles } from "../../styles";
@@ -16,6 +16,16 @@ interface PlanningEntry {
   start_date: string;
   end_date?: string;
 }
+
+const WEEKDAY_LABELS: Record<string, string> = {
+  mon: "Lundi",
+  tue: "Mardi",
+  wed: "Mercredi",
+  thu: "Jeudi",
+  fri: "Vendredi",
+  sat: "Samedi",
+  sun: "Dimanche",
+};
 
 const WEEK_DAYS = [
   { code: "mon", letter: "L", label: "Lundi" },
@@ -44,7 +54,8 @@ const MONTHS_SHORT_FR = [
   "Déc",
 ];
 
-const dateStrToReadable = (dateStr: string): string => {
+const dateStrToReadable = (dateStr?: string): string => {
+  if (!dateStr) return "";
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
   if (!match) return dateStr;
 
@@ -153,13 +164,49 @@ const doesEntryOccurOnDate = (entry: PlanningEntry, targetStr: string): boolean 
   return false;
 };
 
+const isEntryUpcoming = (entry: PlanningEntry, todayStr: string): boolean => {
+  const startDateObj = parseDateLocal(entry.start_date);
+  const todayObj = parseDateLocal(todayStr);
+  if (!startDateObj || !todayObj) return false;
+
+  const startNorm = formatDateToString(startDateObj);
+  const todayNorm = formatDateToString(todayObj);
+
+  if (entry.repeat === 0) {
+    return startNorm >= todayNorm;
+  }
+
+  if (entry.end_date && entry.end_date.trim() !== "") {
+    const endDateObj = parseDateLocal(entry.end_date.trim());
+    if (endDateObj && formatDateToString(endDateObj) < todayNorm) {
+      return false;
+    }
+  }
+
+  return true;
+};
+
 export default function PlanningScreen() {
-  const { planningEntries, addEntry } = usePlanningEntries();
+  const planningContext = usePlanningEntries() as {
+    planningEntries: PlanningEntry[];
+    addEntry: (
+      id: string,
+      program_id: string,
+      weekday: string,
+      repeat: number,
+      start_date: string,
+      end_date: string,
+    ) => Promise<void> | void;
+    updateEntry: (entry: PlanningEntry) => Promise<void> | void;
+    deleteEntry: (id: string) => Promise<void> | void;
+  };
+  const { planningEntries, addEntry, updateEntry, deleteEntry } = planningContext;
   const { programs } = usePrograms();
 
   const [weekOffset, setWeekOffset] = useState<number>(0);
 
   const [isAddingEntry, setIsAddingEntry] = useState<boolean>(false);
+  const [editingEntry, setEditingEntry] = useState<PlanningEntry | null>(null);
   const [selectedNewEntryProgram, setSelectedNewEntryProgram] = useState<Program | null>(null);
   const [weekday, setWeekday] = useState<string>("mon");
   const [repeat, setRepeat] = useState<number>(1);
@@ -182,10 +229,6 @@ export default function PlanningScreen() {
     }
     return maxNum + 1;
   }, [planningEntries]);
-
-  const todayEntries = useMemo(() => {
-    return (planningEntries ?? []).filter((entry) => doesEntryOccurOnDate(entry, todayStr));
-  }, [planningEntries, todayStr]);
 
   const weekDaysWithDots = useMemo(() => {
     const currentMonday = getMondayOfWeek(new Date());
@@ -220,18 +263,18 @@ export default function PlanningScreen() {
     );
   }, [weekDaysWithDots]);
 
+  const upcomingEntries = useMemo(() => {
+    return (planningEntries ?? [])
+      .filter((entry) => isEntryUpcoming(entry, todayStr))
+      .sort((a, b) => a.start_date.localeCompare(b.start_date));
+  }, [planningEntries, todayStr]);
+
   const weekStartStr = weekDaysWithDots[0]?.dateStr;
   const weekEndStr = weekDaysWithDots[6]?.dateStr;
 
-  const handleOpenWeekSummary = () => {
-    router.push({
-      pathname: "/planning/week",
-      params: { start: weekStartStr, end: weekEndStr, offset: String(weekOffset) },
-    });
-  };
-
   const handleAddPlanningEntry = () => {
     const today = getTodayString();
+    setEditingEntry(null);
     setSelectedNewEntryProgram(null);
     setWeekday(getWeekdayCodeFromDate(today));
     setRepeat(1);
@@ -241,6 +284,25 @@ export default function PlanningScreen() {
     setIsAddingEntry(true);
   };
 
+  const handleEditPlanningEntry = (entry: PlanningEntry) => {
+    const matchedProgram = programs.find((p) => p.id === entry.program_id) ?? null;
+    setEditingEntry(entry);
+    setSelectedNewEntryProgram(matchedProgram);
+    setWeekday(entry.weekday || getWeekdayCodeFromDate(entry.start_date));
+    setRepeat(entry.repeat);
+    setStartDate(entry.start_date);
+    setEndDate(entry.repeat === 0 ? "" : (entry.end_date ?? ""));
+    setErrorMessage("");
+    setIsAddingEntry(true);
+  };
+
+  const handleDeletePlanningEntry = async (entry: PlanningEntry) => {
+    console.log("WOW");
+    const programName =
+      programs.find((p) => p.id === entry.program_id)?.name ?? "ce programme";
+    await deleteEntry(String(entry.id));
+  };
+
   const handleSelectNewEntryProgram = (program: Program | null) => {
     setSelectedNewEntryProgram(program);
     setErrorMessage("");
@@ -248,6 +310,7 @@ export default function PlanningScreen() {
 
   const handleNewEntryDecline = () => {
     setErrorMessage("");
+    setEditingEntry(null);
     setIsAddingEntry(false);
   };
 
@@ -269,55 +332,73 @@ export default function PlanningScreen() {
       return;
     }
 
-    await addEntry(
-      `plan-${nextEntryNumber}`,
-      selectedNewEntryProgram.id,
-      repeat === 0 ? getWeekdayCodeFromDate(cleanedStartDate) : weekday,
-      repeat,
-      cleanedStartDate,
-      repeat === 0 ? cleanedStartDate : cleanedEndDate,
-    );
+    const resolvedWeekday =
+      repeat === 0 ? getWeekdayCodeFromDate(cleanedStartDate) : weekday;
+    const resolvedEndDate = repeat === 0 ? cleanedStartDate : cleanedEndDate;
+
+    if (editingEntry) {
+      const updated: PlanningEntry = {
+        id: editingEntry.id,
+        program_id: selectedNewEntryProgram.id,
+        weekday: resolvedWeekday,
+        repeat,
+        start_date: cleanedStartDate,
+        end_date: resolvedEndDate,
+      };
+      await updateEntry(updated);
+    } else {
+      await addEntry(
+        `plan-${nextEntryNumber}`,
+        selectedNewEntryProgram.id,
+        resolvedWeekday,
+        repeat,
+        cleanedStartDate,
+        resolvedEndDate,
+      );
+    }
 
     setErrorMessage("");
+    setEditingEntry(null);
     setIsAddingEntry(false);
   };
 
-  return (
-    <View style={styles.container}>
-      <Stack.Screen options={{ headerShown: false }} />
+  const renderTopAndWeekSection = () => (
+    <>
       <Text style={styles.headerTitle}>Mon planning</Text>
-
 
       <View style={localStyles.weekHeaderRow}>
         <Text style={styles.inputTitle}>
           Du {dateStrToReadable(weekStartStr)} au {dateStrToReadable(weekEndStr)}
         </Text>
-        <Pressable
-          onPress={() => setWeekOffset((prev) => prev - 1)}
-          style={localStyles.arrowBtn}
-          hitSlop={8}
-        >
-          <Ionicons name="chevron-back" size={22} color="#1b3022" />
-        </Pressable>
-        {weekOffset !== 0 && (
-          <Pressable onPress={() => setWeekOffset(0)} style={localStyles.todayBtn}>
-	    <Ionicons name="arrow-down-outline" size={16} color={"#000000"} />
+        <View style={localStyles.weekControlsRow}>
+          <Pressable
+            onPress={() => setWeekOffset((prev) => prev - 1)}
+            style={localStyles.arrowBtn}
+            hitSlop={8}
+          >
+            <Ionicons name="chevron-back" size={22} color="#1b3022" />
           </Pressable>
-        )}
-        <Pressable
-          onPress={() => setWeekOffset((prev) => prev + 1)}
-          style={localStyles.arrowBtn}
-          hitSlop={8}
-        >
-          <Ionicons name="chevron-forward" size={22} color="#1b3022" />
-        </Pressable>
+          {weekOffset !== 0 && (
+            <Pressable
+              onPress={() => setWeekOffset(0)}
+              style={localStyles.todayBtn}
+              hitSlop={6}
+            >
+              <Ionicons name="arrow-down-outline" size={16} color="#1b3022" />
+            </Pressable>
+          )}
+          <Pressable
+            onPress={() => setWeekOffset((prev) => prev + 1)}
+            style={localStyles.arrowBtn}
+            hitSlop={8}
+          >
+            <Ionicons name="chevron-forward" size={22} color="#1b3022" />
+          </Pressable>
+        </View>
       </View>
 
       <View style={localStyles.weekBarContainer}>
-        <Pressable
-          onPress={handleOpenWeekSummary}
-          style={localStyles.daysRow}
-        >
+        <View style={localStyles.daysRow}>
           {weekDaysWithDots.map((day) => (
             <View
               key={`${day.dateStr}-${day.code}`}
@@ -348,43 +429,102 @@ export default function PlanningScreen() {
               </View>
             </View>
           ))}
-        </Pressable>
-
+        </View>
       </View>
 
       {/* Programmes de la semaine ciblée */}
       <View style={localStyles.sectionHeader}>
         <Text style={styles.inputTitle}>Au programme</Text>
         <Text style={styles.subtitle}>
-          {weekOffset === 0 ? "Semaine actuelle" : `${weekStartStr} → ${weekEndStr}`}
+          {weekOffset === 0 ? "Cette semaine" : `${weekStartStr} → ${weekEndStr}`}
         </Text>
       </View>
+
+      {weekEntries.length === 0 && (
+        <View style={[styles.card, { marginBottom: 14 }]}>
+          <Text style={styles.subtitle}>Aucun programme prévu cette semaine.</Text>
+        </View>
+      )}
+    </>
+  );
+
+  const renderUpcomingSection = () => (
+    <View style={localStyles.upcomingSection}>
+      <View style={localStyles.sectionHeader}>
+        <Text style={styles.inputTitle}>Programmes planifiés à venir</Text>
+        <Text style={styles.subtitle}>{upcomingEntries.length}</Text>
+      </View>
+
+      {upcomingEntries.length === 0 ? (
+        <View style={styles.card}>
+          <Text style={styles.subtitle}>Aucune planification à venir.</Text>
+        </View>
+      ) : (
+        upcomingEntries.map((entry) => {
+          const programName =
+            programs.find((p) => p.id === entry.program_id)?.name ?? "Programme inconnu";
+          const dayLabel = WEEKDAY_LABELS[entry.weekday] ?? entry.weekday;
+          const scheduleLabel =
+            entry.repeat === 0
+              ? `Ponctuel · ${dateStrToReadable(entry.start_date)}`
+              : entry.repeat === 1
+                ? `Hebdomadaire (${dayLabel}) · dès le ${dateStrToReadable(entry.start_date)}`
+                : `Toutes les 2 semaines (${dayLabel}) · dès le ${dateStrToReadable(entry.start_date)}`;
+
+          return (
+            <View key={String(entry.id)} style={localStyles.upcomingCard}>
+              <View style={localStyles.upcomingTextCol}>
+                <Text style={styles.cardTitle}>{programName}</Text>
+                <Text style={styles.subtitle}>{scheduleLabel}</Text>
+                {entry.repeat !== 0 && entry.end_date ? (
+                  <Text style={styles.subtitle}>
+                    Jusqu'au {dateStrToReadable(entry.end_date)}
+                  </Text>
+                ) : null}
+              </View>
+
+              <View style={localStyles.actionsRow}>
+                <Pressable
+                  onPress={() => handleEditPlanningEntry(entry)}
+                  style={localStyles.iconActionBtn}
+                  hitSlop={6}
+                >
+                  <Ionicons name="pencil-outline" size={18} color="#1b3022" />
+                </Pressable>
+
+                <Pressable
+                  onPress={() => handleDeletePlanningEntry(entry)}
+                  style={[localStyles.iconActionBtn, localStyles.deleteActionBtn]}
+                  hitSlop={6}
+                >
+                  <Ionicons name="trash-outline" size={18} color="#b93829" />
+                </Pressable>
+              </View>
+            </View>
+          );
+        })
+      )}
+    </View>
+  );
+
+  return (
+    <View style={styles.container}>
+      <Stack.Screen options={{ headerShown: false }} />
 
       <FlatList
         data={weekEntries}
         keyExtractor={(item) => item.key}
-        style={{ maxHeight: 260, marginBottom: 14 }}
-        ListEmptyComponent={
-          <View style={styles.card}>
-            <Text style={styles.subtitle}>Aucun programme prévu cette semaine.</Text>
-          </View>
-        }
+        ListHeaderComponent={renderTopAndWeekSection}
+        ListFooterComponent={renderUpcomingSection}
+        contentContainerStyle={{ paddingBottom: 18 }}
         renderItem={({ item }) => {
           const programName =
             programs.find((p) => p.id === item.entry.program_id)?.name ?? "Programme inconnu";
-          const repeatLabel =
-            item.entry.repeat === 0
-              ? "Séance ponctuelle"
-              : item.entry.repeat === 1
-                ? "Chaque semaine"
-                : "Toutes les 2 semaines";
 
           return (
             <Pressable
               onPress={() => router.push(`/program/${item.entry.program_id}/details`)}
-              style={[
-                localStyles.agendaRow,
-              ]}
+              style={localStyles.agendaRow}
             >
               <View style={localStyles.dateBadge}>
                 <Text
@@ -405,12 +545,14 @@ export default function PlanningScreen() {
                 </Text>
               </View>
 
-              <View style={[
-		localStyles.agendaCardBody,
-		item.isToday && localStyles.accentAgendaCardBody
-	      ]}>
+              <View
+                style={[
+                  localStyles.agendaCardBody,
+                  item.isToday && localStyles.accentAgendaCardBody,
+                ]}
+              >
                 <View style={localStyles.agendaTopLine}>
-		  <Text style={styles.cardTitle}>{programName}</Text>
+                  <Text style={styles.cardTitle}>{programName}</Text>
                   <Ionicons name="chevron-forward" size={18} color="#6c7a72" />
                 </View>
               </View>
@@ -453,8 +595,8 @@ const localStyles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginTop: 14,
-    marginBottom: 6,
+    marginTop: 10,
+    marginBottom: 8,
   },
   weekHeaderRow: {
     flexDirection: "row",
@@ -462,22 +604,21 @@ const localStyles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 8,
   },
-  todayBtn: {
-    backgroundColor: "#f0f2f1",
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
+  weekControlsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
-  todayBtnText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#1b3022",
+  todayBtn: {
+    backgroundColor: "#e3e8e5",
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 10,
   },
   weekBarContainer: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    marginBottom: 16,
+    marginBottom: 14,
   },
   arrowBtn: {
     padding: 6,
@@ -565,6 +706,36 @@ const localStyles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 4,
+  },
+  upcomingSection: {
+    marginTop: 12,
+  },
+  upcomingCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    backgroundColor: "#ffffff",
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "#e3e8e5",
+    marginBottom: 10,
+  },
+  upcomingTextCol: {
+    flex: 1,
+  },
+  actionsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  iconActionBtn: {
+    padding: 8,
+    borderRadius: 10,
+    backgroundColor: "#f0f2f1",
+  },
+  deleteActionBtn: {
+    backgroundColor: "#fdecec",
   },
 });

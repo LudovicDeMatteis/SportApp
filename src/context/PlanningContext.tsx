@@ -7,6 +7,7 @@ interface PlanningContextType {
   addEntry: (name: string) => Promise<string>;
   deleteEntry: (id: string) => Promise<void>;
   importEntries: (planningEntries: PlanningEntry[]) => Promise<void>;
+  updateEntry: (updatedEntry: PlanningEntry) => Promise<void>;
 }
 
 const PlanningContext = createContext<PlanningContextType | undefined>(undefined);
@@ -45,6 +46,7 @@ export function PlanningProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteEntry = async (id: string) => {
+    console.log("Deleting entry from db");
     const updatedEntries = planningEntries.filter((entry) => entry.id !== id);
     setEntries(updatedEntries);
     await savePlanningEntries(updatedEntries);
@@ -55,6 +57,19 @@ export function PlanningProvider({ children }: { children: ReactNode }) {
     await savePlanningEntries(importedEntries);
   };
 
+  const updateEntry = async (updatedEntry: PlanningEntry) => {
+    const exists = Boolean(planningEntries.find((entry) => String(entry.id) === String(updatedEntry.id)));
+    if (!exists) return "notFound";
+
+    const updatedEntries = planningEntries.map((entry) =>
+      String(entry.id) === String(updatedEntry.id) ? updatedEntry : entry
+    );
+
+    setEntries(updatedEntries);
+    await savePlanningEntries(updatedEntries);
+    return "saved";
+  };
+
   return (
     <PlanningContext.Provider 
       value={{ 
@@ -63,6 +78,7 @@ export function PlanningProvider({ children }: { children: ReactNode }) {
 	addEntry, 
 	deleteEntry, 
 	importEntries,
+	updateEntry,
       }}>
       {children}
     </PlanningContext.Provider>
