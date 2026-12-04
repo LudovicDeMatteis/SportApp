@@ -1,4 +1,3 @@
-
 import React from "react";
 import {
   Text,
@@ -14,6 +13,7 @@ import { styles } from "../../styles";
 import { usePrograms } from "../../context/ProgramContext";
 import { useExercises } from "../../context/ExerciseContext";
 import { useCategories } from "../../context/CategoriesContext";
+import { usePlanningEntries } from "../../context/PlanningContext";
 
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
@@ -23,6 +23,7 @@ export default function OptionsScreen() {
   const { programs, importPrograms } = usePrograms();
   const { exercises, importExercises } = useExercises();
   const { categories, importCategories } = useCategories();
+  const { planningEntries, importEntries } = usePlanningEntries();
 
   const handleExportJSON = async () => {
     try {
@@ -32,6 +33,7 @@ export default function OptionsScreen() {
         programs,
         exercises,
         categories,
+        planningEntries,
       };
 
       const jsonString = JSON.stringify(databaseExport, null, 2);
@@ -100,7 +102,7 @@ export default function OptionsScreen() {
   // TRAITEMENT DU JSON IMPORTE
   // --------------------------------------------------
 
-  const processImportedJson = (jsonContent: string) => {
+  const processImportedJson = async (jsonContent: string) => {
     try {
       const parsedData = JSON.parse(jsonContent);
 
@@ -121,7 +123,8 @@ export default function OptionsScreen() {
       if (
         !parsedData.programs &&
         !parsedData.exercises &&
-        !parsedData.categories
+        !parsedData.categories &&
+        !parsedData.planningEntries
       ) {
         Alert.alert(
           "Format invalide",
@@ -131,30 +134,39 @@ export default function OptionsScreen() {
       }
 
       // Importation des programmes
-      if (parsedData.programs) {
+      if (parsedData.programs !== undefined) {
         if (!Array.isArray(parsedData.programs)) {
           throw new Error("Le format des programmes est invalide.");
         }
 
-        importPrograms(parsedData.programs);
+        await importPrograms(parsedData.programs);
       }
 
       // Importation des exercices
-      if (parsedData.exercises) {
+      if (parsedData.exercises !== undefined) {
         if (!Array.isArray(parsedData.exercises)) {
           throw new Error("Le format des exercices est invalide.");
         }
 
-        importExercises(parsedData.exercises);
+        await importExercises(parsedData.exercises);
       }
 
       // Importation des catégories
-      if (parsedData.categories) {
+      if (parsedData.categories !== undefined) {
         if (!Array.isArray(parsedData.categories)) {
           throw new Error("Le format des catégories est invalide.");
         }
 
-        importCategories(parsedData.categories);
+        await importCategories(parsedData.categories);
+      }
+
+      // Importation du planning
+      if (parsedData.planningEntries !== undefined) {
+        if (!Array.isArray(parsedData.planningEntries)) {
+          throw new Error("Le format du planning est invalide.");
+        }
+
+        await importEntries(parsedData.planningEntries);
       }
 
       console.log(
@@ -209,7 +221,7 @@ export default function OptionsScreen() {
 
         const reader = new FileReader();
 
-        reader.onload = (e) => {
+        reader.onload = async (e) => {
           const content = e.target?.result;
 
           if (typeof content !== "string") {
@@ -220,7 +232,7 @@ export default function OptionsScreen() {
             return;
           }
 
-          processImportedJson(content);
+          await processImportedJson(content);
         };
 
         reader.onerror = () => {
@@ -286,7 +298,7 @@ export default function OptionsScreen() {
       console.log("Contenu JSON récupéré avec succès.");
 
       // Traitement et importation
-      processImportedJson(content);
+      await processImportedJson(content);
 
     } catch (error) {
       console.error("Erreur détaillée import Android :", error);
@@ -364,4 +376,3 @@ export default function OptionsScreen() {
     </View>
   );
 }
-

@@ -32,7 +32,7 @@ export function CategorySearchDropdown({
     return [...baseList].sort((a, b) =>
       a.name.localeCompare(b.name, "fr", { sensitivity: "base" })
     );
-  }, [categories, existingIds]);
+  }, [categories, existingIds, selectedCategories, searchQuery]);
 
   return (
     <View style={{ position: "relative", zIndex: 10, marginBottom: 10 }}>

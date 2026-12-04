@@ -517,9 +517,11 @@ export default function PlanningScreen() {
         ListHeaderComponent={renderTopAndWeekSection}
         ListFooterComponent={renderUpcomingSection}
         contentContainerStyle={{ paddingBottom: 18 }}
-        renderItem={({ item }) => {
+        renderItem={({ item, index }) => {
           const programName =
             programs.find((p) => p.id === item.entry.program_id)?.name ?? "Programme inconnu";
+          const isSameDayAsPrevious =
+            index > 0 && weekEntries[index - 1].dateStr === item.dateStr;
 
           return (
             <Pressable
@@ -527,22 +529,26 @@ export default function PlanningScreen() {
               style={localStyles.agendaRow}
             >
               <View style={localStyles.dateBadge}>
-                <Text
-                  style={[
-                    localStyles.dateBadgeDay,
-                    item.isToday && localStyles.accentText,
-                  ]}
-                >
-                  {item.dayShort}.
-                </Text>
-                <Text
-                  style={[
-                    localStyles.dateBadgeNum,
-                    item.isToday && localStyles.accentText,
-                  ]}
-                >
-                  {item.dayNum}
-                </Text>
+                {!isSameDayAsPrevious && (
+                  <>
+                    <Text
+                      style={[
+                        localStyles.dateBadgeDay,
+                        item.isToday && localStyles.accentText,
+                      ]}
+                    >
+                      {item.dayShort}.
+                    </Text>
+                    <Text
+                      style={[
+                        localStyles.dateBadgeNum,
+                        item.isToday && localStyles.accentText,
+                      ]}
+                    >
+                      {item.dayNum}
+                    </Text>
+                  </>
+                )}
               </View>
 
               <View

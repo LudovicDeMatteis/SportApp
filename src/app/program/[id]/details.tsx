@@ -54,11 +54,22 @@ export default function ProgramDetailScreen() {
     <View style={styles.container}>
       <Stack.Screen options={{ headerShown: false }} />
       
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: 20,
+        }}
+      >
         <Pressable onPress={() => router.back()}>
           <Ionicons name="arrow-back-circle-outline" size={35} color={"#1b3022"} />
         </Pressable>
-        <Text style={styles.headerTitle}>{program.name}</Text>
+        <Text
+          style={[styles.headerTitle, { flex: 1, marginHorizontal: 10, textAlign: "center" }]}
+        >
+          {program.name}
+        </Text>
         <Pressable onPress={handleMoreOptions}>
           <Ionicons name="ellipsis-horizontal-outline" size={35} color={"#1b3022"} />
         </Pressable>

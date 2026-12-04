@@ -118,7 +118,7 @@ export default function ExerciseDetailScreen() {
         <Pressable onPress={() => router.back()}>
           <Ionicons name="arrow-back-circle-outline" size={35} color={"#1b3022"} />
         </Pressable>
-        <Text style={styles.headerTitle}>{exercise.name}</Text>
+        <Text style={[styles.headerTitle, { flex: 1, marginHorizontal: 10, textAlign: "center" }]}>{exercise.name}</Text>
         <Pressable onPress={handleMoreOptions}>
           <Ionicons name="ellipsis-horizontal-outline" size={35} color={"#1b3022"} />
         </Pressable>

@@ -8,7 +8,7 @@ export const styles = StyleSheet.create({
     paddingTop: 50,
   },
   headerTitle: {
-    fontSize: 26,
+    fontSize: 22,
     fontWeight: "bold",
     color: "#1b3022",
   },

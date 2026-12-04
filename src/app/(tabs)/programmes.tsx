@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Text, View, FlatList, TextInput, Pressable, Modal, Alert } from "react-native";
+import { Text, View, FlatList, TextInput, Pressable, Modal, Alert, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router"; 
 import { styles } from "../../styles";
@@ -54,22 +54,38 @@ export default function ProgrammesScreen() {
 	</Pressable>
       </View>
 
-      <FlatList
+<FlatList
         data={programs}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-	  <Pressable 
-	    onPress={() => {console.log(item.id); router.push(`/program/${item.id}/details`)}}
-	  >
-	    <View style={styles.card}>
-	      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-		<View>
-		  <Text style={styles.cardTitle}>{item.name}</Text>
-		</View>
-		<Ionicons name="chevron-forward" size={20} color="#8c9a92" />
-	      </View>
-	    </View>
-	  </Pressable>
+          <Pressable
+            onPress={() => {
+              console.log(item.id);
+              router.push(`/program/${item.id}/details`);
+            }}
+          >
+            <View style={styles.card}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <ScrollView
+                  horizontal
+                  nestedScrollEnabled
+                  showsHorizontalScrollIndicator={false}
+                  style={{ flex: 1, marginRight: 8 }}
+                >
+                  <Text style={styles.cardTitle} numberOfLines={1}>
+                    {item.name}
+                  </Text>
+                </ScrollView>
+                <Ionicons name="chevron-forward" size={20} color="#8c9a92" />
+              </View>
+            </View>
+          </Pressable>
         )}
       />
       <NewProgramModal

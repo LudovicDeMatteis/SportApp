@@ -30,7 +30,7 @@ export function ExerciseSearchDropdown({
     return [...baseList].sort((a, b) =>
       a.name.localeCompare(b.name, "fr", { sensitivity: "base" })
     );
-  }, [exercises]);
+  }, [exercises, selectedExercises, searchQuery]);
 
   return (
     <View style={{ position: "relative", zIndex: 10, marginBottom: 10 }}>
