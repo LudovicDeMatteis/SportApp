@@ -1,18 +1,9 @@
 import React from "react";
-import { Modal, View, Text, Pressable, StyleSheet, TextInput, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
+import { Modal, View, Text, Pressable, TextInput, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Exercise } from "../../context/ExerciseContext.tsx";
-import { styles as globalStyles } from "../styles.ts";
-import { ExerciseSearchDropdown } from "./ExerciseSearchDropdown.tsx";
-
-export interface BlocItem {
-  instanceId: string;
-  exercise: Exercise;
-  reps: string;
-  breakTime: string;
-  type?: "reps" | "seconds";
-  duration?: string;
-}
+import { Exercise, BlocItem } from "../db/storage";
+import { commonStyles, modalStyles, componentStyles, theme } from "../styles";
+import { ExerciseSearchDropdown } from "./ExerciseSearchDropdown";
 
 interface AddBlocModalProps {
   title: string;
@@ -70,178 +61,118 @@ export function AddBlocModal({
 
   return (
     <Modal animationType="slide" transparent={true} visible={visible} onRequestClose={onDecline}>
-      <View style={globalStyles.modalOverlay}>
-        <View style={[globalStyles.modalContent, localStyles.fixedModal]}>
-          {/* CORRECTION ICI : "height" pour Android permet de réduire la hauteur de la vue pour laisser place au clavier */}
-          <KeyboardAvoidingView 
-            behavior={Platform.OS === "ios" ? "padding" : "height"} 
-            style={{ flex: 1, width: "100%" }}
+      <KeyboardAvoidingView 
+        behavior={Platform.OS === "ios" ? "padding" : "height"} 
+        style={modalStyles.overlay}
+      >
+        <View style={modalStyles.content}>
+          <ScrollView 
+            contentContainerStyle={modalStyles.contentScroll}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
           >
-            <ScrollView 
-              contentContainerStyle={{ paddingBottom: 150 }} // Espace important en bas pour pouvoir scroller au-dessus du clavier
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              {/* Header */}
-              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-                <Pressable onPress={onDecline}>
-                  <Ionicons name="close-circle-outline" size={35} color={"#1b3022"} />
-                </Pressable>
-                <Text style={globalStyles.headerTitle}>{title}</Text>
-                <Pressable onPress={onAccept}>
-                  <Ionicons name="checkmark-circle-outline" size={35} color={"#1b3022"} />
-                </Pressable>
+            {/* Header */}
+            <View style={commonStyles.headerRow}>
+              <Pressable onPress={onDecline}>
+                <Ionicons name="close-circle-outline" size={35} color={theme.colors.primary} />
+              </Pressable>
+              <Text style={commonStyles.headerTitle}>{title}</Text>
+              <Pressable onPress={onAccept}>
+                <Ionicons name="checkmark-circle-outline" size={35} color={theme.colors.primary} />
+              </Pressable>
+            </View>
+
+            {/* Inputs principaux (Reps, pauses, etc.) */}
+            <View style={componentStyles.rowContainer}>
+              <Text style={commonStyles.inputTitle}>Nombre de repetitions: </Text>
+              <View style={componentStyles.textInputWrapper}>
+                <TextInput style={commonStyles.input} keyboardType="numeric" value={nbRep} onChangeText={setNbRep} />
               </View>
+            </View>
 
-              {/* Inputs principaux (Reps, pauses, etc.) */}
-              <View style={localStyles.rowContainer}>
-                <Text style={globalStyles.inputTitle}>Nombre de repetitions: </Text>
-                <View style={localStyles.textInput}>
-                  <TextInput style={globalStyles.input} keyboardType="numeric" value={nbRep} onChangeText={setNbRep} />
-                </View>
+            <View style={componentStyles.rowContainer}>
+              <Text style={commonStyles.inputTitle}>Pause entre repetitions (s): </Text>
+              <View style={componentStyles.textInputWrapper}>
+                <TextInput style={commonStyles.input} keyboardType="numeric" value={repBreakTime} onChangeText={setRepBreakTime} />
               </View>
+            </View>
 
-              <View style={localStyles.rowContainer}>
-                <Text style={globalStyles.inputTitle}>Pause entre repetitions (s): </Text>
-                <View style={localStyles.textInput}>
-                  <TextInput style={globalStyles.input} keyboardType="numeric" value={repBreakTime} onChangeText={setRepBreakTime} />
-                </View>
+            <View style={componentStyles.rowContainer}>
+              <Text style={commonStyles.inputTitle}>Pause apres le bloc (s): </Text>
+              <View style={componentStyles.textInputWrapper}>
+                <TextInput style={commonStyles.input} keyboardType="numeric" value={blocBreakTime} onChangeText={setBlocBreakTime} />
               </View>
+            </View>
 
-              <View style={localStyles.rowContainer}>
-                <Text style={globalStyles.inputTitle}>Pause apres le bloc (s): </Text>
-                <View style={localStyles.textInput}>
-                  <TextInput style={globalStyles.input} keyboardType="numeric" value={blocBreakTime} onChangeText={setBlocBreakTime} />
-                </View>
-              </View>
+            <Text style={commonStyles.inputTitle}>Exercices : </Text>
+            <ExerciseSearchDropdown
+              exercises={allExercises}
+              selectedExercises={[]}
+              onSelectExercise={onSelectExercise}
+            />
 
-              <Text style={globalStyles.inputTitle}>Exercices : </Text>
-              <ExerciseSearchDropdown
-                exercises={allExercises}
-                selectedExercises={[]}
-                onSelectExercise={onSelectExercise}
-              />
+            <View>
+              {blocItems.map((item, index) => {
+                const isSeconds = item.type === "seconds";
 
-              <View style={{ marginTop: 10 }}>
-                {blocItems.map((item, index) => {
-                  const isSeconds = item.type === "seconds";
-
-                  return (
-                    <View key={item.instanceId} style={[globalStyles.card, localStyles.exerciseRowCard]}>
-                      <View style={{ flexDirection: "column", marginRight: 6, justifyContent: "center" }}>
-                        <Pressable onPress={() => handleMoveUp(index)} disabled={index === 0}>
-                          <Ionicons name="chevron-up" size={16} color={index === 0 ? "#cbd5e1" : "#1b3022"} />
-                        </Pressable>
-                        <Pressable onPress={() => handleMoveDown(index)} disabled={index === blocItems.length - 1}>
-                          <Ionicons name="chevron-down" size={16} color={index === blocItems.length - 1 ? "#cbd5e1" : "#1b3022"} />
-                        </Pressable>
-                      </View>
-
-                      <View style={{ flex: 1, marginRight: 6 }}>
-                        <Text style={globalStyles.cardTitle} numberOfLines={1}>{item.exercise.name}</Text>
-                      </View>
-
-                      <TextInput
-                        style={localStyles.smallInput}
-                        keyboardType="numeric"
-                        placeholder={isSeconds ? "Sec" : "Reps"}
-                        placeholderTextColor="#8c9a92"
-                        value={item.reps}
-                        onChangeText={(val) => {
-                          onUpdateField(item.instanceId, "reps", val);
-                        }}
-                      />
-                      
-                      <Pressable 
-                        style={localStyles.toggleBadge}
-                        onPress={() => {
-                          const newType = isSeconds ? "reps" : "seconds";
-                          onUpdateField(item.instanceId, "type", newType);
-                        }}
-                      >
-                        <Text style={localStyles.toggleText}>
-                          {isSeconds ? " s" : " reps"}
-                        </Text>
+                return (
+                  <View key={item.instanceId} style={[commonStyles.card, componentStyles.exerciseRowCard]}>
+                    <View style={commonStyles.center}>
+                      <Pressable onPress={() => handleMoveUp(index)} disabled={index === 0}>
+                        <Ionicons name="chevron-up" size={16} color={index === 0 ? theme.colors.border : theme.colors.primary} />
                       </Pressable>
-
-                      <TextInput
-                        style={localStyles.smallInput}
-                        keyboardType="numeric"
-                        placeholder="Pause"
-                        placeholderTextColor="#8c9a92"
-                        value={item.breakTime}
-                        onChangeText={(val) => onUpdateField(item.instanceId, "breakTime", val)}
-                      />
-
-                      <Pressable onPress={() => onRemoveExercise(item.instanceId)} style={{ marginLeft: 6 }}>
-                        <Ionicons name="trash-outline" size={20} color={"#d9534f"} />
+                      <Pressable onPress={() => handleMoveDown(index)} disabled={index === blocItems.length - 1}>
+                        <Ionicons name="chevron-down" size={16} color={index === blocItems.length - 1 ? theme.colors.border : theme.colors.primary} />
                       </Pressable>
                     </View>
-                  );
-                })}
-              </View>
 
-            </ScrollView>
-          </KeyboardAvoidingView>
+                    <View style={commonStyles.flex1}>
+                      <Text style={commonStyles.cardTitle} numberOfLines={1}>{item.exercise.name}</Text>
+                    </View>
+
+                    <TextInput
+                      style={componentStyles.smallInput}
+                      keyboardType="numeric"
+                      placeholder={isSeconds ? "Sec" : "Reps"}
+                      placeholderTextColor={theme.colors.textMuted}
+                      value={String(item.reps ?? "")}
+                      onChangeText={(val) => {
+                        onUpdateField(item.instanceId, "reps", val);
+                      }}
+                    />
+                    
+                    <Pressable 
+                      style={componentStyles.toggleBadge}
+                      onPress={() => {
+                        const newType = isSeconds ? "reps" : "seconds";
+                        onUpdateField(item.instanceId, "type", newType);
+                      }}
+                    >
+                      <Text style={componentStyles.toggleText}>
+                        {isSeconds ? " s" : " reps"}
+                      </Text>
+                    </Pressable>
+
+                    <TextInput
+                      style={componentStyles.smallInput}
+                      keyboardType="numeric"
+                      placeholder="Pause"
+                      placeholderTextColor={theme.colors.textMuted}
+                      value={String(item.breakTime ?? "")}
+                      onChangeText={(val) => onUpdateField(item.instanceId, "breakTime", val)}
+                    />
+
+                    <Pressable onPress={() => onRemoveExercise(item.instanceId)}>
+                      <Ionicons name="trash-outline" size={20} color={theme.colors.danger} />
+                    </Pressable>
+                  </View>
+                );
+              })}
+            </View>
+
+          </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
-
-const localStyles = StyleSheet.create({
-  fixedModal: {
-    width: "100%",
-    height: "85%",
-    maxHeight: "85%",
-    paddingHorizontal: 16,
-    paddingVertical: 20,
-  },
-  keyboardView: {
-    borderRadius: 16,
-    overflow: "hidden",
-  },
-  rowContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 8,
-  },
-  textInput: {
-    width: 90,
-  },
-  exerciseRowCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginBottom: 8,
-  },
-  smallInput: {
-    backgroundColor: "#f0f2f1",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#eae8e1",
-    fontSize: 13,
-    color: "#1b3022",
-    paddingHorizontal: 6,
-    paddingVertical: 4,
-    width: 50,
-    textAlign: "center",
-    marginHorizontal: 4,
-  },
-  toggleBadge: {
-    backgroundColor: "#e2e8f0",
-    paddingHorizontal: 6,
-    paddingVertical: 4,
-    borderRadius: 6,
-    marginRight: 4,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  toggleText: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: "#1b3022",
-  },
-});

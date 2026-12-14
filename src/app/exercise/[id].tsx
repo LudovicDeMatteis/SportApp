@@ -1,15 +1,15 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Text, View, Pressable } from "react-native";
 import { useLocalSearchParams, Stack, router } from "expo-router";
-import { styles } from "../../styles";
+import { commonStyles, theme } from "../../styles";
 import { Ionicons } from "@expo/vector-icons";
 import { useExercises } from "../../context/ExerciseContext";
 import { OptionsModal } from "../../components/OptionsModal";
-import { DeleteConfirmModal } from "../../components/DeleteConfirmModal.tsx";
+import { DeleteConfirmModal } from "../../components/DeleteConfirmModal";
 import { AddExerciseModal } from "../../components/AddExerciseModal";
 import { CategoryBubbles } from "../../components/CategoryBubbles";
-import { useCategories, Category } from "../../context/CategoriesContext.tsx"
-import { usePrograms } from "../../context/ProgramContext.tsx";
+import { useCategories, Category } from "../../context/CategoriesContext";
+import { usePrograms } from "../../context/ProgramContext";
 
 export default function ExerciseDetailScreen() {
   const { id } = useLocalSearchParams();
@@ -21,16 +21,16 @@ export default function ExerciseDetailScreen() {
   // Edit modal
   const [isEdittingExercise, setIsEdittingExercise] = useState<boolean>(false);
   const [newExerciseName, setNewExerciseName] = useState<string>("");
-  const [newExerciseNameError, setNewExerciseNameError] = useState<boolean>("");
+  const [newExerciseNameError, setNewExerciseNameError] = useState<boolean>(false);
   const [newCategories, setNewCategories] = useState<Category[]>([]);
   const [newNotes, setNewNotes] = useState<string>("");
 
   const exercise = exercises.find((ex) => ex.id === id);
   if (!exercise) {
     return (
-      <View style={styles.container}>
+      <View style={commonStyles.container}>
         <Stack.Screen options={{ headerShown: false }} />
-        <Text style={styles.headerTitle}>Exercice introuvable</Text>
+        <Text style={commonStyles.headerTitle}>Exercice introuvable</Text>
       </View>
     );
   }
@@ -55,7 +55,7 @@ export default function ExerciseDetailScreen() {
   const deleteExerciseFromList = () => {
     setDeleteExerciseConfirm(false);
     const categoriesToCheck = exercise.categories;
-    deleteExercise(id);
+    deleteExercise(String(id));
     categoriesToCheck.forEach((categoryToRemove) => {
       const isUsedElsewhere = exercises.some((ex) => 
 	ex.id !== id && ex.categories.some((cat) => cat.id === categoryToRemove.id)
@@ -67,7 +67,6 @@ export default function ExerciseDetailScreen() {
     router.back();
   };
 
-  // Edit modal
   const acceptEditExercise = async () => {
     if (!newExerciseName.trim()) {
       setNewExerciseNameError(true);
@@ -111,26 +110,26 @@ export default function ExerciseDetailScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={commonStyles.container}>
       <Stack.Screen options={{ headerShown: false }} />
       
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+      <View style={commonStyles.headerRow}>
         <Pressable onPress={() => router.back()}>
-          <Ionicons name="arrow-back-circle-outline" size={35} color={"#1b3022"} />
+          <Ionicons name="arrow-back-circle-outline" size={35} color={theme.colors.primary} />
         </Pressable>
-        <Text style={[styles.headerTitle, { flex: 1, marginHorizontal: 10, textAlign: "center" }]}>{exercise.name}</Text>
+        <Text style={commonStyles.headerTitleCentered}>{exercise.name}</Text>
         <Pressable onPress={handleMoreOptions}>
-          <Ionicons name="ellipsis-horizontal-outline" size={35} color={"#1b3022"} />
+          <Ionicons name="ellipsis-horizontal-outline" size={35} color={theme.colors.primary} />
         </Pressable>
       </View>
 
-      <View style={{ marginBottom: 16, justifyContent: "center", alignItems: "center" }}>
+      <View style={commonStyles.center}>
         <CategoryBubbles categories={exercise.categories || []} />
       </View>
 
-      <View style={styles.notesCard}>
-	<Text style={styles.notesTitle}>Notes</Text>
-	<Text style={styles.notesText}>{exercise.notes}</Text>
+      <View style={commonStyles.notesCard}>
+	<Text style={commonStyles.notesTitle}>Notes</Text>
+	<Text style={commonStyles.notesText}>{exercise.notes}</Text>
       </View>
 
       <OptionsModal

@@ -1,13 +1,14 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { getExercises, saveExercises, Exercise } from "../db/storage";
-import {AddStatus} from "../types.tsx";
+import { getExercises, saveExercises, Exercise, Category } from "../db/storage";
+import { AddStatus } from "../types";
 
+export { Exercise };
 
 interface ExerciseContextType {
   exercises: Exercise[];
   loading: boolean;
-  addExercise: (name: string) => Promise<AddStatus>;
-  updateExercise: (id: string, name: string, categories: Category[]) => Promise<void>;
+  addExercise: (name: string, categories: Category[], notes: string) => Promise<AddStatus>;
+  updateExercise: (id: string, name: string, categories: Category[], notes: string) => Promise<void>;
   deleteExercise: (id: string) => Promise<void>;
   importExercises: (exercises: Exercise[]) => Promise<void>;
 }
@@ -18,7 +19,6 @@ export function ExerciseProvider({ children }: { children: ReactNode }) {
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
-  // Load exercises when the app starts
   useEffect(() => {
     loadInitialData();
   }, []);
@@ -29,7 +29,7 @@ export function ExerciseProvider({ children }: { children: ReactNode }) {
     setLoading(false);
   };
 
-  const addExercise = async (name: string, categories: string[], notes: string): Promise<AddStatus> => {
+  const addExercise = async (name: string, categories: Category[], notes: string): Promise<AddStatus> => {
     const cleanedName = name.trim();
     if (!cleanedName) return "fieldEmpty";
 
@@ -37,7 +37,7 @@ export function ExerciseProvider({ children }: { children: ReactNode }) {
     const alreadyExists = Boolean(exercises.find((ex) => ex.id === generatedId));
     if (alreadyExists) return "idExists";
 
-    const newEx: Exercise = { id: generatedId, name: cleanedName, categories: categories, notes: notes };
+    const newEx: Exercise = { id: generatedId, name: cleanedName, categories, notes };
     const updatedExercises = [...exercises, newEx];
 
     setExercises(updatedExercises);
@@ -51,7 +51,7 @@ export function ExerciseProvider({ children }: { children: ReactNode }) {
 
     const updatedExercises = exercises.map((ex) => {
       if (ex.id === id) {
-        return { ...ex, name: cleanedName, categories: categories, notes: notes };
+        return { ...ex, name: cleanedName, categories, notes };
       }
       return ex;
     });

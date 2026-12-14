@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { getCategories, saveCategories, Category } from "../db/storage";
-import {AddStatus} from "../types.tsx";
+import { AddStatus } from "../types";
+
+export { Category };
 
 interface CategoryContextType {
   categories: Category[];
@@ -16,7 +18,6 @@ export function CategoryProvider({ children }: { children: ReactNode }) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
-  // Load the categories when the app starts
   useEffect(() => {
     loadInitialData();
   }, []);

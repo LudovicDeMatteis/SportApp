@@ -1,17 +1,53 @@
-// src/db/storage.ts
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-// Clés de stockage
 const EXERCISES_KEY = "@sportapp_exercises";
 const PROGRAMS_KEY = "@sportapp_programs";
 const PLANNING_KEY = "@sportapp_planning";
 const CATEGORIES_KEY = "@sportapp_categories";
 
+export interface Category {
+  id: string;
+  name: string;
+}
+
 export interface Exercise {
   id: string;
   name: string;
-  categories: string[];
+  categories: Category[];
   notes: string;
+}
+
+export interface BlocItem {
+  instanceId: string;
+  exercise: Exercise;
+  reps: string | number;
+  type?: "reps" | "seconds" | "s";
+  breakTime: string | number;
+  duration?: string | number;
+}
+
+export interface Bloc {
+  blocId: string;
+  items: BlocItem[];
+  reps: number;
+  repsBreakTime: number;
+  finalBreakTime: number;
+}
+
+export interface Program {
+  id: string;
+  name: string;
+  blocs: Bloc[];
+  categories: Category[];
+}
+
+export interface PlanningEntry {
+  id: string;
+  program_id: string;
+  weekday: string;
+  repeat: number;
+  start_date: string;
+  end_date?: string;
 }
 
 // --- EXERCICES ---
@@ -33,30 +69,7 @@ export async function saveExercises(exercises: Exercise[]): Promise<void> {
   }
 }
 
-// Programs
-export interface BlocItem {
-  instanceId: string;
-  exercise: Exercise;
-  reps: number;
-  type: "reps" | "s";
-  breakTime: number;
-}
-
-export interface Bloc {
-  blocId: string;
-  items: BlocItem[];
-  reps: number;
-  repsBreakTime: number;
-  finalBreakTime: number;
-}
-
-export interface Program {
-  id: string;
-  name: string;
-  blocs : Bloc[];
-  categories: string[];
-}
-
+// --- PROGRAMMES ---
 export async function getPrograms(): Promise<Program[]> {
   try {
     const data = await AsyncStorage.getItem(PROGRAMS_KEY);
@@ -75,12 +88,7 @@ export async function savePrograms(programs: Program[]): Promise<void> {
   }
 }
 
-// Categories
-export interface Category {
-  id: string;
-  name: string;
-}
-
+// --- CATEGORIES ---
 export async function getCategories(): Promise<Category[]> {
   try {
     const data = await AsyncStorage.getItem(CATEGORIES_KEY);
@@ -99,26 +107,18 @@ export async function saveCategories(categories: Category[]): Promise<void> {
   }
 }
 
-export interface PlanningEntry {
-  id: string;
-  program_id: string;
-  weekday: string;
-  repeat: number; // 0=ponctuel, 1=weekly, 2=every two weeks
-  start_date: string;
-  end_date: string;
-}
-
+// --- PLANNING ---
 export async function getPlanningEntries(): Promise<PlanningEntry[]> {
   try {
     const data = await AsyncStorage.getItem(PLANNING_KEY);
     return data ? JSON.parse(data) : [];
   } catch (error) {
-    console.error("Error getting planning data", error)
+    console.error("Error getting planning data", error);
     return [];
   }
 }
 
-export async function savePlanningEntries(entries: PlanningEntries[]): Promise<void> {
+export async function savePlanningEntries(entries: PlanningEntry[]): Promise<void> {
   try {
     await AsyncStorage.setItem(PLANNING_KEY, JSON.stringify(entries));
   } catch (error) {

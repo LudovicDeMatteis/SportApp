@@ -1,12 +1,13 @@
-import React, { useState, useEffect } from "react";
-import { Text, View, Pressable, TextInput, StyleSheet, FlatList } from "react-native";
+import React, { useState } from "react";
+import { Text, View, Pressable, TextInput, FlatList } from "react-native";
 import { useLocalSearchParams, Stack, router } from "expo-router";
-import { styles } from "../../../styles";
+import { commonStyles, componentStyles, modalStyles, theme } from "../../../styles";
 import { Ionicons } from "@expo/vector-icons";
-import { useCategories } from "../../../context/CategoriesContext.tsx";
-import { usePrograms, Bloc, BlocItem } from "../../../context/ProgramContext.tsx";
-import { useExercises, Exercise } from "../../../context/ExerciseContext.tsx";
-import { AddBlocModal } from "../../../components/AddBlocModal.tsx";
+import { useCategories } from "../../../context/CategoriesContext";
+import { usePrograms } from "../../../context/ProgramContext";
+import { useExercises } from "../../../context/ExerciseContext";
+import { Category, Bloc, BlocItem, Exercise } from "../../../db/storage";
+import { AddBlocModal } from "../../../components/AddBlocModal";
 import { CategoryBubbles } from "../../../components/CategoryBubbles";
 import { CategorySearchDropdown } from "../../../components/CategorySearchDropdown";
 
@@ -14,14 +15,14 @@ export default function ProgramEditScreen() {
   const { id } = useLocalSearchParams();
   const { exercises } = useExercises();
   const { categories, deleteCategory, addCategory } = useCategories();
-  const { programs, updateProgram, deleteProgram } = usePrograms();
+  const { programs, updateProgram } = usePrograms();
   
   const program = programs.find((prg) => prg.id === id);
   if (!program) {
     return (
-      <View style={styles.container}>
+      <View style={commonStyles.container}>
         <Stack.Screen options={{ headerShown: false }} />
-        <Text style={styles.headerTitle}>Programme introuvable</Text>
+        <Text style={commonStyles.headerTitle}>Programme introuvable</Text>
       </View>
     );
   }
@@ -31,19 +32,16 @@ export default function ProgramEditScreen() {
   const [nextBlocId, setNextBlocId] = useState<number>(1);
   const [programNameExistsError, setProgramNameExistsError] = useState<boolean>(false);
   const [programNameEmptyError, setProgramNameEmptyError] = useState<boolean>(false);
-  //
   const [newCategories, setNewCategories] = useState<Category[]>(program.categories);
   
   // États de la modale de création de bloc
   const [addBlocModalTitle, setAddBlocModalTitle] = useState<string>("");
   const [isAddingBloc, setIsAddingBloc] = useState<boolean>(false);
-  //
   const [newBlocId, setNewBlocId] = useState<string>("");
   const [newBlocItems, setNewBlocItems] = useState<BlocItem[]>([]);
-  const [newBlocReps, setNewBlocReps] = useState<number>(1);
-  const [newBlocRepBreakTime, setNewBlocRepBreakTime] = useState<number>(0);
-  const [newBlocBreakTime, setNewBlocBreakTime] = useState<number>(0);
-  //
+  const [newBlocReps, setNewBlocReps] = useState<string>("1");
+  const [newBlocRepBreakTime, setNewBlocRepBreakTime] = useState<string>("0");
+  const [newBlocBreakTime, setNewBlocBreakTime] = useState<string>("0");
   const [nextBlocItemId, setNextBlocItemId] = useState<number>(1);
 
   const extractIdNumber = (id: string | undefined, prefix: string): number => {
@@ -88,12 +86,12 @@ export default function ProgramEditScreen() {
     if (!cleanedName) {
       setProgramNameEmptyError(true);
       return;
-    };
+    }
     const alreadyExists = Boolean(programs.find((prg) => (prg.name === cleanedName) && (prg.id !== id)));
     if (alreadyExists) {
       setProgramNameExistsError(true);
       return;
-    };
+    }
 
     updateProgram(id as string, {
       name: programName,
@@ -113,12 +111,12 @@ export default function ProgramEditScreen() {
 
     setNewBlocId("");
     setNewBlocItems([]);
-    setNewBlocReps(1);
-    setNewBlocRepBreakTime(0);
-    setNewBlocBreakTime(0);
+    setNewBlocReps("1");
+    setNewBlocRepBreakTime("0");
+    setNewBlocBreakTime("0");
 
     setIsAddingBloc(true);
-  }
+  };
   
   const handleEditBloc = (item: Bloc) => {
     syncNextIds(item.items);
@@ -126,20 +124,20 @@ export default function ProgramEditScreen() {
     
     setNewBlocId(item.blocId);
     setNewBlocItems(item.items);
-    setNewBlocReps(item.reps);
-    setNewBlocRepBreakTime(item.repsBreakTime);
-    setNewBlocBreakTime(item.finalBreakTime);
+    setNewBlocReps(String(item.reps));
+    setNewBlocRepBreakTime(String(item.repsBreakTime));
+    setNewBlocBreakTime(String(item.finalBreakTime));
 
     setIsAddingBloc(true);
-  }
+  };
   
-const handleNewBlocAccept = () => {
+  const handleNewBlocAccept = () => {
     const updatedBloc: Bloc = {
       blocId: (newBlocId === "") ? `bloc-${nextBlocId}` : newBlocId,
       items: newBlocItems,
-      reps: newBlocReps,
-      repsBreakTime: newBlocRepBreakTime,
-      finalBreakTime: newBlocBreakTime,
+      reps: Number(newBlocReps) || 1,
+      repsBreakTime: Number(newBlocRepBreakTime) || 0,
+      finalBreakTime: Number(newBlocBreakTime) || 0,
     };
 
     if (newBlocId !== "") {
@@ -153,9 +151,9 @@ const handleNewBlocAccept = () => {
 
     setNewBlocId("");
     setNewBlocItems([]);
-    setNewBlocReps(1);
-    setNewBlocRepBreakTime(0);
-    setNewBlocBreakTime(0);
+    setNewBlocReps("1");
+    setNewBlocRepBreakTime("0");
+    setNewBlocBreakTime("0");
     
     setIsAddingBloc(false);
   };
@@ -181,11 +179,11 @@ const handleNewBlocAccept = () => {
     setNextBlocItemId(nextBlocItemId + 1);
   };
   
-  const handleNewBlocRemoveExercise = (instanceIdToRemove: number) => {
+  const handleNewBlocRemoveExercise = (instanceIdToRemove: string) => {
     setNewBlocItems(newBlocItems.filter((item) => item.instanceId !== instanceIdToRemove));
   };
 
-  const handleUpdateItemField = (instanceId: string, field: "reps" | "breakTime" | "type", value: string) => {
+  const handleUpdateItemField = (instanceId: string, field: "reps" | "breakTime" | "type" | "duration", value: string) => {
     setNewBlocItems(
       newBlocItems.map((item) => 
 	item.instanceId === instanceId ? { ...item, [field]: value } : item
@@ -193,7 +191,7 @@ const handleNewBlocAccept = () => {
     );
   };
 
- const handleMoveBlocUp = (index: number) => {
+  const handleMoveBlocUp = (index: number) => {
     if (index === 0) return; 
     const updatedBlocs = [...programBlocs];
     const [movedBloc] = updatedBlocs.splice(index, 1);
@@ -210,11 +208,9 @@ const handleNewBlocAccept = () => {
   };
 
   const handleDeleteBloc = (blocIdToRemove: string) => {
-    console.log(`Deleting number ${blocIdToRemove}`)
     setProgramBlocs(programBlocs.filter((bloc) => bloc.blocId !== blocIdToRemove));
   };
 
-  //
   const handleSelectCategory = (categoryToAdd: Category) => {
     setNewCategories([...newCategories, categoryToAdd]);
   };
@@ -240,42 +236,33 @@ const handleNewBlocAccept = () => {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={commonStyles.container}>
       <Stack.Screen options={{ headerShown: false }} />
       
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 20,
-        }}
-      >
+      <View style={commonStyles.headerRow}>
         <Pressable onPress={handleProgramEditDecline}>
-          <Ionicons name="close-circle-outline" size={35} color={"#1b3022"} />
+          <Ionicons name="close-circle-outline" size={35} color={theme.colors.primary} />
         </Pressable>
-        <Text
-          style={[styles.headerTitle, { flex: 1, marginHorizontal: 10, textAlign: "center" }]}
-        >
+        <Text style={commonStyles.headerTitleCentered}>
           {program.name}
         </Text>
         <Pressable onPress={handleProgramEditAccept}>
-          <Ionicons name="checkmark-circle-outline" size={35} color={"#1b3022"} />
+          <Ionicons name="checkmark-circle-outline" size={35} color={theme.colors.primary} />
         </Pressable>
       </View>
 
-      <Text style={styles.inputTitle}>Nom du programme*</Text>
+      <Text style={commonStyles.inputTitle}>Nom du programme*</Text>
       <TextInput
-        style={styles.input}
+        style={commonStyles.input}
         placeholder="Core complet"
-        placeholderTextColor="#8c9a92"
+        placeholderTextColor={theme.colors.textMuted}
         value={programName}
         onChangeText={setProgramName}
       />
-      {programNameEmptyError && (<Text style={{color: "#ff0000"}}> Champ requis </Text>)}
-      {programNameExistsError && (<Text style={{color: "#ff0000"}}> Ce nom existe deja </Text>)}
+      {programNameEmptyError && (<Text style={commonStyles.errorText}>Champ requis</Text>)}
+      {programNameExistsError && (<Text style={commonStyles.errorText}>Ce nom existe déjà</Text>)}
 
-      <Text style={styles.inputTitle}>Categories</Text>
+      <Text style={commonStyles.inputTitle}>Categories</Text>
       <CategoryBubbles categories={newCategories} onRemove={handleRemoveCategory} />
       <CategorySearchDropdown
 	categories={categories}
@@ -284,67 +271,65 @@ const handleNewBlocAccept = () => {
 	onCreateCategory={handleCreateCategory}
       />
 
-      <Text style={styles.inputTitle}>Deroulement</Text>
-      <View style={styles.addBlocModalButtonCenter}>
-        <Pressable style={styles.addBlocModalButton} onPress={handleButtonNewBloc}>
-          <Ionicons name="add-circle-outline" size={20} color="#ffffff" />
-          <Text style={styles.deleteModalButtonText}>Ajouter un bloc</Text>
+      <Text style={commonStyles.inputTitle}>Déroulement</Text>
+      <View style={componentStyles.addBlocModalButtonCenter}>
+        <Pressable style={componentStyles.addBlocModalButton} onPress={handleButtonNewBloc}>
+          <Ionicons name="add-circle-outline" size={20} color={theme.colors.textWhite} style={commonStyles.iconMarginRight} />
+          <Text style={modalStyles.dialogButtonText}>Ajouter un bloc</Text>
         </Pressable>
       </View>
 
       {/* Liste des blocs sous forme de cartes */}
-      <View style={{ flex: 1, marginBottom: 10 }}>
+      <View style={commonStyles.flex1}>
         <FlatList
           data={programBlocs}
           keyExtractor={(item) => item.blocId}
           renderItem={({ item, index }) => (
-            <View style={{ marginBottom: 8 }}>
-              <View style={[styles.card, styles.blocCard]}>
-                
-                <View style={styles.blocCardActionsLeft}>
-                  <View style={{ flexDirection: "column", marginRight: 8 }}>
+            <View style={componentStyles.filterSection}>
+              <View style={[commonStyles.card, componentStyles.blocCard]}>
+                <View style={componentStyles.blocCardActionsLeft}>
+                  <View style={commonStyles.center}>
                     <Pressable onPress={() => handleMoveBlocUp(index)} disabled={index === 0}>
-                      <Ionicons name="chevron-up" size={16} color={index === 0 ? "#cbd5e1" : "#1b3022"} />
+                      <Ionicons name="chevron-up" size={16} color={index === 0 ? theme.colors.border : theme.colors.primary} />
                     </Pressable>
                     <Pressable onPress={() => handleMoveBlocDown(index)} disabled={index === programBlocs.length - 1}>
-                      <Ionicons name="chevron-down" size={16} color={index === programBlocs.length - 1 ? "#cbd5e1" : "#1b3022"} />
+                      <Ionicons name="chevron-down" size={16} color={index === programBlocs.length - 1 ? theme.colors.border : theme.colors.primary} />
                     </Pressable>
                   </View>
                 </View>
 
-                <View style={{ flex: 1 }}>
-		  <View style={{ flexDirection: "row", justifyContent: "flex-start" }}>
-		    <Text style={styles.blocCardTitle}> Bloc {index + 1} </Text>
-		    <Ionicons name="reload-outline" size={16} color="#1b3022" />
-		    <Text style={styles.blocCardTitle}> {item.reps} {Number(item.reps) > 1 ? "tours" : "tour"} </Text>
-		    <Ionicons name="hourglass-outline" size={16} color="#1b3022" />
-		    <Text style={styles.blocCardTitle}> {item.repsBreakTime} s </Text>
+                <View style={commonStyles.flex1}>
+		  <View style={commonStyles.row}>
+		    <Text style={componentStyles.blocCardTitle}> Bloc {index + 1} </Text>
+		    <Ionicons name="reload-outline" size={16} color={theme.colors.primary} />
+		    <Text style={componentStyles.blocCardTitle}> {item.reps} {Number(item.reps) > 1 ? "tours" : "tour"} </Text>
+		    <Ionicons name="hourglass-outline" size={16} color={theme.colors.primary} />
+		    <Text style={componentStyles.blocCardTitle}> {item.repsBreakTime} s </Text>
                   </View>
 
-                  {item.items.map((exerciseItem, exIndex) => (
-                    <View key={exerciseItem.instanceId || exIndex} style={styles.blocCardExerciseItemRow}>
-                      <Text style={styles.blocCardExerciseName} numberOfLines={1}>
-- {exerciseItem.exercise.name}
+                  {item.items.map((exerciseItem: BlocItem, exIndex: number) => (
+                    <View key={exerciseItem.instanceId || exIndex} style={componentStyles.blocCardExerciseItemRow}>
+                      <Text style={componentStyles.blocCardExerciseName} numberOfLines={1}>
+                        - {exerciseItem.exercise.name}
                       </Text>
-                      <Text style={styles.blocCardExerciseDetails}>
+                      <Text style={componentStyles.blocCardExerciseDetails}>
                         {exerciseItem.reps ? `${exerciseItem.reps} ${exerciseItem.type === "reps" ? "reps" : "s"}` : ""} 
                         {exerciseItem.breakTime ? ` (pause: ${exerciseItem.breakTime}s)` : ""}
                       </Text>
                     </View>
                   ))}
-		  <View style={{ flexDirection: "row", justifyContent: "flex-start" }}>
-		    <Ionicons name="hourglass-outline" size={16} color="#1b3022" />
-		    <Text style={styles.blocCardTitle}> Temps de pause final : {item.finalBreakTime} s </Text>
+		  <View style={commonStyles.row}>
+		    <Ionicons name="hourglass-outline" size={16} color={theme.colors.primary} />
+		    <Text style={componentStyles.blocCardTitle}> Temps de pause final : {item.finalBreakTime} s </Text>
                   </View>
                 </View>
 
-		<View style={{flexDirection: "column", alignItems: "center", justifyContent: "space-between" }}>
+		<View style={commonStyles.center}>
                   <Pressable onPress={() => handleEditBloc(item)}>
-                    <Ionicons name="pencil-outline" size={20} color="#1b3022" />
+                    <Ionicons name="pencil-outline" size={20} color={theme.colors.primary} />
                   </Pressable>
-
                   <Pressable onPress={() => handleDeleteBloc(item.blocId)}>
-                    <Ionicons name="trash-outline" size={20} color="#d9534f" />
+                    <Ionicons name="trash-outline" size={20} color={theme.colors.danger} />
                   </Pressable>
 		</View>
               </View>

@@ -1,13 +1,22 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { getPlanningEntries, savePlanningEntries, PlanningEntry } from "../db/storage";
 
+export { PlanningEntry };
+
 interface PlanningContextType {
   planningEntries: PlanningEntry[];
   loading: boolean;
-  addEntry: (name: string) => Promise<string>;
+  addEntry: (
+    id: string,
+    program_id: string,
+    weekday: string,
+    repeat: number,
+    start_date: string,
+    end_date: string
+  ) => Promise<string>;
   deleteEntry: (id: string) => Promise<void>;
   importEntries: (planningEntries: PlanningEntry[]) => Promise<void>;
-  updateEntry: (updatedEntry: PlanningEntry) => Promise<void>;
+  updateEntry: (updatedEntry: PlanningEntry) => Promise<string>;
 }
 
 const PlanningContext = createContext<PlanningContextType | undefined>(undefined);
@@ -26,7 +35,14 @@ export function PlanningProvider({ children }: { children: ReactNode }) {
     setLoading(false);
   };
 
-  const addEntry = async (id: string, program_id: string, weekday: string, repeat: number, start_date: string, end_date: string) => {
+  const addEntry = async (
+    id: string,
+    program_id: string,
+    weekday: string,
+    repeat: number,
+    start_date: string,
+    end_date: string
+  ) => {
     const alreadyExists = Boolean(planningEntries.find((entry) => entry.id === id));
     if (alreadyExists) return "idExists";
 
@@ -37,16 +53,15 @@ export function PlanningProvider({ children }: { children: ReactNode }) {
       repeat: repeat,
       start_date: start_date,
       end_date: end_date,
-    }
+    };
     const updatedEntries = [...planningEntries, newEntry];
 
-    setEntries(updatedEntries)
+    setEntries(updatedEntries);
     await savePlanningEntries(updatedEntries);
     return "saved";
   };
 
   const deleteEntry = async (id: string) => {
-    console.log("Deleting entry from db");
     const updatedEntries = planningEntries.filter((entry) => entry.id !== id);
     setEntries(updatedEntries);
     await savePlanningEntries(updatedEntries);

@@ -1,26 +1,26 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Text, View, Pressable, FlatList } from "react-native";
 import { useLocalSearchParams, Stack, router } from "expo-router";
-import { styles } from "../../../styles";
+import { commonStyles, componentStyles, workoutStyles, theme } from "../../../styles";
 import { Ionicons } from "@expo/vector-icons";
 
-import { usePrograms, Bloc, BlocItem } from "../../../context/ProgramContext.tsx";
+import { usePrograms } from "../../../context/ProgramContext";
 import { ProgramOptionsModal } from "../../../components/ProgramOptionsModal";
-import { DeleteConfirmModal } from "../../../components/DeleteConfirmModal.tsx";
+import { DeleteConfirmModal } from "../../../components/DeleteConfirmModal";
 import { CategoryBubbles } from "../../../components/CategoryBubbles";
 
 export default function ProgramDetailScreen() {
   const { id } = useLocalSearchParams();
-  const { programs, updateProgram, deleteProgram } = usePrograms();
+  const { programs, deleteProgram } = usePrograms();
   const [showOptions, setShowOptions] = useState<boolean>(false);
   const [deleteProgramConfirm, setDeleteProgramConfirm] = useState<boolean>(false);
 
   const program = programs.find((prg) => prg.id === id);
   if (!program) {
     return (
-      <View style={styles.container}>
+      <View style={commonStyles.container}>
         <Stack.Screen options={{ headerShown: false }} />
-        <Text style={styles.headerTitle}>Programme introuvable</Text>
+        <Text style={commonStyles.headerTitle}>Programme introuvable</Text>
       </View>
     );
   }
@@ -41,82 +41,73 @@ export default function ProgramDetailScreen() {
 
   const deleteProgramFromList = () => {
     setDeleteProgramConfirm(false);
-    deleteProgram(id);
+    deleteProgram(String(id));
     router.back();
   };
 
   const handleStartProgram = () => {
     setShowOptions(false);
     router.push(`/program/${id}/start`);
-  }
+  };
 
   return (
-    <View style={styles.container}>
+    <View style={commonStyles.container}>
       <Stack.Screen options={{ headerShown: false }} />
       
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 20,
-        }}
-      >
+      <View style={commonStyles.headerRow}>
         <Pressable onPress={() => router.back()}>
-          <Ionicons name="arrow-back-circle-outline" size={35} color={"#1b3022"} />
+          <Ionicons name="arrow-back-circle-outline" size={35} color={theme.colors.primary} />
         </Pressable>
-        <Text
-          style={[styles.headerTitle, { flex: 1, marginHorizontal: 10, textAlign: "center" }]}
-        >
+        <Text style={commonStyles.headerTitleCentered}>
           {program.name}
         </Text>
         <Pressable onPress={handleMoreOptions}>
-          <Ionicons name="ellipsis-horizontal-outline" size={35} color={"#1b3022"} />
+          <Ionicons name="ellipsis-horizontal-outline" size={35} color={theme.colors.primary} />
         </Pressable>
       </View>
 
-      <View style={{ marginBottom: 16, justifyContent: "center", alignItems: "center" }}>
+      <View style={commonStyles.center}>
         <CategoryBubbles categories={program.categories || []} />
       </View>
 
-      <View style={{ flex: 1, marginBottom: 10 }}>
+      <View style={commonStyles.flex1}>
         <FlatList
           data={program.blocs}
           keyExtractor={(item) => item.blocId}
           renderItem={({ item, index }) => (
-            <View style={{ marginBottom: 8 }}>
-                <View style={styles.PrgBlocCard}>
-		  <View style={{ flexDirection: "row", justifyContent: "center" }}>
-		    <Text style={styles.PrgDetailsBlocTitle}> Bloc {index + 1} </Text>
+            <View style={componentStyles.filterSection}>
+                <View style={componentStyles.PrgBlocCard}>
+		  <View style={commonStyles.rowCenter}>
+		    <Text style={componentStyles.PrgDetailsBlocTitle}> Bloc {index + 1} </Text>
                   </View>
-		  <View style={{ flexDirection: "row", justifyContent: "center" }}>
-		    <Ionicons name="reload-outline" size={16} color="#1b3022" />
-		    <Text style={styles.blocCardTitle}> {item.reps} {Number(item.reps) > 1 ? "tours" : "tour"} </Text>
-		    <Ionicons name="hourglass-outline" size={16} color="#1b3022" />
-		    <Text style={styles.blocCardTitle}> {item.repsBreakTime} s de pause </Text>
+		  <View style={commonStyles.rowCenter}>
+		    <Ionicons name="reload-outline" size={16} color={theme.colors.primary} />
+		    <Text style={componentStyles.blocCardTitle}> {item.reps} {Number(item.reps) > 1 ? "tours" : "tour"} </Text>
+		    <Ionicons name="hourglass-outline" size={16} color={theme.colors.primary} />
+		    <Text style={componentStyles.blocCardTitle}> {item.repsBreakTime} s de pause </Text>
                   </View>
 
                   {item.items.map((exerciseItem, exIndex) => (
-                    <View key={exerciseItem.instanceId || exIndex} style={styles.exerciseItemRow}>
+                    <View key={exerciseItem.instanceId || exIndex}>
 		      <Pressable onPress={() => router.push(`/exercise/${exerciseItem.exercise.id}`)}>
-			<View style={styles.card}>
-			  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-			    <View style={{ flexShrink: 1, marginRight: 10 }}>
-			      <Text style={styles.cardTitle}>{exerciseItem.exercise.name}</Text>
+			<View style={commonStyles.card}>
+			  <View style={commonStyles.rowBetween}>
+			    <View style={commonStyles.flex1}>
+			      <Text style={commonStyles.cardTitle}>{exerciseItem.exercise.name}</Text>
 			    </View>
-			    <Text style={styles.exerciseDetails}>
+			    <Text style={componentStyles.blocCardExerciseDetails}>
 			      {exerciseItem.reps ? `${exerciseItem.reps} ${exerciseItem.type === "reps" ? "reps" : "s"}` : ""} 
 			      {exerciseItem.breakTime ? ` (pause: ${exerciseItem.breakTime}s)` : ""}
 			    </Text>
-			    <Ionicons name="chevron-forward" size={20} color="#8c9a92" />
+			    <Ionicons name="chevron-forward" size={20} color={theme.colors.textMuted} style={commonStyles.iconMarginLeft} />
 			  </View>
 			</View>
 		      </Pressable>
                     </View>
                   ))}
-		  <View style={{ flexDirection: "row", justifyContent: "center" }}>
-		    <Ionicons name="hourglass-outline" size={16} color="#1b3022" />
-		    <Text style={styles.blocCardTitle}> Temps de pause final : {item.finalBreakTime} s </Text>
+		  <View style={commonStyles.rowCenter}>
+		    <Ionicons name="hourglass-outline" size={16} color={theme.colors.primary} />
+		    <Text style={componentStyles.blocCardTitle}> Temps de pause final : {item.finalBreakTime} s </Text>
                   </View>
                 </View>
             </View>
@@ -135,15 +126,14 @@ export default function ProgramDetailScreen() {
       <DeleteConfirmModal
 	title={"Supprimer le programme ?"}
         visible={deleteProgramConfirm}
-        onClose={() => setDeleteExerciseConfirm(false)}
+        onClose={() => setDeleteProgramConfirm(false)}
         onConfirm={deleteProgramFromList}
       />
 
-      <Pressable style={styles.programStartButton} onPress={handleStartProgram}>
-	<Ionicons name="stopwatch-outline" size={24} color="#ffffff" />
-	<Text style={styles.programStartButtonText}>Lancer le programme</Text>
+      <Pressable style={workoutStyles.programStartButton} onPress={handleStartProgram}>
+	<Ionicons name="stopwatch-outline" size={24} color={theme.colors.textWhite} />
+	<Text style={workoutStyles.programStartButtonText}>Lancer le programme</Text>
       </Pressable>
     </View>
   );
 }
-

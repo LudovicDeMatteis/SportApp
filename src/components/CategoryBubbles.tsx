@@ -1,47 +1,40 @@
 import React from "react";
-import { View, Text, Pressable, StyleSheet, ScrollView } from "react-native";
+import { View, Text, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Category } from "../../context/CategoriesContext.tsx";
-import { styles } from "../styles.ts";
+import { Category } from "../context/CategoriesContext";
+import { componentStyles, commonStyles, theme } from "../styles";
 
 interface CategoryBubblesProps {
-  categories: Category[]; // adapte selon ton type exact
+  categories: Category[];
   onRemove?: (category: Category) => void;
   singleLine?: boolean;
 }
 
 export function CategoryBubbles({ categories, onRemove, singleLine = false }: CategoryBubblesProps) {
-  if (categories.length === 0) return null;
+  if (!categories || categories.length === 0) return null;
 
   return (
     <View
       style={[
-        styles.bubblesContainer,
-        singleLine && {
-          flexWrap: "nowrap",
-        },
-        !singleLine && {
-          flexWrap: "wrap",
-	  alignItems: "center",
-	  justifyContent: "center",
-        },
+        componentStyles.bubblesContainer,
+        singleLine ? { flexWrap: "nowrap" } : { flexWrap: "wrap", justifyContent: "center", alignItems: "center" },
       ]}
     >
       {categories.map((item) => (
         <View
           key={item.id}
           style={[
-            styles.bubbleList,
+            componentStyles.bubbleList,
             singleLine && { flexShrink: 1 },
           ]}
         >
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <Text style={styles.bubbleListItem} numberOfLines={1}>
+          <View style={commonStyles.rowBetween}>
+            <Text style={componentStyles.bubbleListItem} numberOfLines={1}>
               {item.name}
             </Text>
             {onRemove && (
-              <Pressable onPress={() => onRemove(item)} style={{ marginLeft: 4 }}>
-                <Ionicons name="close-outline" size={14} color="#1b3022" />
+              <Pressable onPress={() => onRemove(item)} style={commonStyles.iconMarginLeft}>
+                <Ionicons name="close-outline" size={14} color={theme.colors.primary} />
               </Pressable>
             )}
           </View>

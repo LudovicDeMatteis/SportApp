@@ -1,16 +1,17 @@
 import React from "react";
 import { Modal, View, Text, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { styles as globalStyles } from "../styles";
+import { modalStyles, theme } from "../styles";
 
 interface DeleteConfirmModalProps {
+  title?: string;
   visible: boolean;
   onClose: () => void;
   onConfirm: () => void;
 }
 
 export function DeleteConfirmModal({
-  title="Supprimer l'exercice ?",
+  title = "Supprimer l'exercice ?",
   visible,
   onClose,
   onConfirm,
@@ -22,20 +23,20 @@ export function DeleteConfirmModal({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <Pressable style={globalStyles.deleteModalBackdrop} onPress={onClose}>
-        <View style={globalStyles.deleteModalContainer}>
-          <Text style={globalStyles.deleteModalTitle}> {title} </Text>
-          <View style={globalStyles.deleteModalButtonsContainer}>
-            <Pressable style={globalStyles.deleteModalButton} onPress={onClose}>
-              <Ionicons name="close-outline" size={20} color="#ffffff" />
-              <Text style={globalStyles.deleteModalButtonText}>Annuler</Text>
+      <Pressable style={modalStyles.dialogBackdrop} onPress={onClose}>
+        <View style={modalStyles.dialogContainer}>
+          <Text style={modalStyles.dialogTitle}>{title}</Text>
+          <View style={modalStyles.dialogButtonsContainer}>
+            <Pressable style={modalStyles.dialogButton} onPress={onClose}>
+              <Ionicons name="close-outline" size={20} color={theme.colors.textWhite} />
+              <Text style={modalStyles.dialogButtonText}>Annuler</Text>
             </Pressable>
             <Pressable
-              style={[globalStyles.deleteModalButton, { backgroundColor: "#d9534f" }]}
+              style={modalStyles.dialogButtonDanger}
               onPress={onConfirm}
             >
-              <Ionicons name="trash-outline" size={20} color="#ffffff" />
-              <Text style={globalStyles.deleteModalButtonText}>Supprimer</Text>
+              <Ionicons name="trash-outline" size={20} color={theme.colors.textWhite} />
+              <Text style={modalStyles.dialogButtonText}>Supprimer</Text>
             </Pressable>
           </View>
         </View>

@@ -1,11 +1,11 @@
 import React, { useState, useMemo } from "react";
-import { Text, View, FlatList, Pressable, ScrollView, StyleSheet } from "react-native";
+import { Text, View, FlatList, Pressable, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router"; 
-import { styles } from "../../styles";
+import { commonStyles, componentStyles, theme } from "../../styles";
 import { useExercises } from "../../context/ExerciseContext";
-import { useCategories, Category } from "../../context/CategoriesContext.tsx";
-import { AddStatus } from "../../types.tsx";
+import { useCategories, Category } from "../../context/CategoriesContext";
+import { AddStatus } from "../../types";
 import { CategoryBubbles } from "../../components/CategoryBubbles";
 import { AddExerciseModal } from "../../components/AddExerciseModal";
 
@@ -24,7 +24,6 @@ export default function BibliothequeScreen() {
   const [selectedFilterCategories, setSelectedFilterCategories] = useState<Category[]>([]);
 
   const acceptNewExercise = async () => {
-    console.log(newNotes);
     const addStatus: AddStatus = await addExercise(newExerciseName, newCategories, newNotes);
     if (addStatus === "fieldEmpty") {
       setNewExerciseNameError(true);
@@ -76,8 +75,6 @@ export default function BibliothequeScreen() {
         ? prev.filter((c) => c.id !== category.id)
         : [...prev, category];
 
-      // Active automatiquement le filtre si on sélectionne une catégorie,
-      // ou le désactive si plus aucune catégorie n'est sélectionnée
       if (!exists && !isFilterEnabled) {
         setIsFilterEnabled(true);
       } else if (exists && updated.length === 0) {
@@ -110,42 +107,45 @@ export default function BibliothequeScreen() {
   }, [categories]);
 
   return (
-    <View style={styles.container}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+    <View style={commonStyles.container}>
+      <View style={commonStyles.headerRowCompact}>
         <View>
-          <Text style={styles.headerTitle}>Mes exercices</Text>
-          <Text style={styles.subtitle}>
+          <Text style={commonStyles.headerTitle}>Mes exercices</Text>
+          <Text style={commonStyles.subtitle}>
             {filteredAndSortedExercises.length} / {exercises.length} exercices affichés
           </Text>
         </View>
-        <Pressable style={styles.primaryButton} onPress={() => setIsAddingExercise(true)}>
-          <Ionicons name="add-outline" size={24} color={"#ffffff"} />
+        <Pressable style={commonStyles.primaryButton} onPress={() => setIsAddingExercise(true)}>
+          <Ionicons name="add-outline" size={24} color={theme.colors.textWhite} />
         </Pressable>
       </View>
 
       {categories.length > 0 && (
-        <View style={filterStyles.filterSection}>
-          <View style={filterStyles.filterHeaderRow}>
+        <View style={componentStyles.filterSection}>
+          <View style={componentStyles.filterHeaderRow}>
             <Pressable
               style={[
-                filterStyles.toggleButton,
-                isFilterEnabled ? filterStyles.toggleButtonActive : filterStyles.toggleButtonInactive,
+                componentStyles.categoryChip,
+                isFilterEnabled && componentStyles.categoryChipSelected,
               ]}
               onPress={() => setIsFilterEnabled((prev) => !prev)}
             >
-              <Ionicons
-                name={isFilterEnabled ? "funnel" : "funnel-outline"}
-                size={15}
-                color={isFilterEnabled ? "#ffffff" : "#1b3022"}
-              />
-              <Text
-                style={[
-                  filterStyles.toggleButtonText,
-                  isFilterEnabled ? filterStyles.toggleButtonTextActive : filterStyles.toggleButtonTextInactive,
-                ]}
-              >
-                {isFilterEnabled ? "Filtre actif" : "Filtre désactivé"}
-              </Text>
+              <View style={commonStyles.row}>
+                <Ionicons
+                  name={isFilterEnabled ? "funnel" : "funnel-outline"}
+                  size={15}
+                  color={isFilterEnabled ? theme.colors.textWhite : theme.colors.primary}
+                  style={commonStyles.iconMarginRight}
+                />
+                <Text
+                  style={[
+                    componentStyles.categoryChipText,
+                    isFilterEnabled && componentStyles.categoryChipTextSelected,
+                  ]}
+                >
+                  {isFilterEnabled ? "Filtre actif" : "Filtre désactivé"}
+                </Text>
+              </View>
             </Pressable>
 
             {selectedFilterCategories.length > 0 && (
@@ -155,7 +155,7 @@ export default function BibliothequeScreen() {
                   setIsFilterEnabled(false);
                 }}
               >
-                <Text style={filterStyles.clearText}>Réinitialiser</Text>
+                <Text style={componentStyles.clearText}>Réinitialiser</Text>
               </Pressable>
             )}
           </View>
@@ -163,7 +163,7 @@ export default function BibliothequeScreen() {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={filterStyles.chipsRow}
+            contentContainerStyle={componentStyles.chipsRow}
           >
             {sortedCategories.map((cat) => {
               const isSelected = selectedFilterCategories.some((c) => c.id === cat.id);
@@ -172,15 +172,14 @@ export default function BibliothequeScreen() {
                   key={cat.id}
                   onPress={() => toggleFilterCategory(cat)}
                   style={[
-                    filterStyles.chip,
-                    isSelected && isFilterEnabled && filterStyles.chipSelectedActive,
-                    isSelected && !isFilterEnabled && filterStyles.chipSelectedPaused,
+                    componentStyles.categoryChip,
+                    isSelected && isFilterEnabled && componentStyles.categoryChipSelected,
                   ]}
                 >
                   <Text
                     style={[
-                      filterStyles.chipText,
-                      isSelected && isFilterEnabled && filterStyles.chipTextActive,
+                      componentStyles.categoryChipText,
+                      isSelected && isFilterEnabled && componentStyles.categoryChipTextSelected,
                     ]}
                   >
                     {cat.name}
@@ -197,17 +196,17 @@ export default function BibliothequeScreen() {
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <Pressable onPress={() => router.push(`/exercise/${item.id}`)}>
-            <View style={styles.card}>
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                <View style={{ marginRight: 8 }}>
-                  <Text style={styles.cardTitle} numberOfLines={1}>
+            <View style={commonStyles.card}>
+              <View style={commonStyles.rowBetween}>
+                <View style={commonStyles.iconMarginRight}>
+                  <Text style={commonStyles.cardTitle} numberOfLines={1}>
                     {item.name}
                   </Text>
                 </View>
-                <View style={[styles.exercisesCategoriesContainer]}>
+                <View style={componentStyles.exercisesCategoriesContainer}>
                   <CategoryBubbles categories={item.categories} singleLine={true} />
                 </View>
-                <Ionicons name="chevron-forward" size={20} color="#8c9a92" style={{ marginLeft: 4 }} />
+                <Ionicons name="chevron-forward" size={20} color={theme.colors.textMuted} style={commonStyles.iconMarginLeft} />
               </View>
             </View>
           </Pressable>
@@ -233,71 +232,3 @@ export default function BibliothequeScreen() {
     </View>
   );
 }
-
-const filterStyles = StyleSheet.create({
-  filterSection: {
-    marginBottom: 14,
-  },
-  filterHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 8,
-  },
-  toggleButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 16,
-  },
-  toggleButtonActive: {
-    backgroundColor: "#1b3022",
-  },
-  toggleButtonInactive: {
-    backgroundColor: "#e6ebe8",
-  },
-  toggleButtonText: {
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  toggleButtonTextActive: {
-    color: "#ffffff",
-  },
-  toggleButtonTextInactive: {
-    color: "#1b3022",
-  },
-  clearText: {
-    fontSize: 12,
-    color: "#8c9a92",
-    fontWeight: "600",
-  },
-  chipsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingVertical: 2,
-  },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    backgroundColor: "#f0f2f1",
-  },
-  chipSelectedActive: {
-    backgroundColor: "#1b3022",
-  },
-  chipSelectedPaused: {
-    backgroundColor: "#cbd5cf",
-  },
-  chipText: {
-    fontSize: 13,
-    color: "#1b3022",
-    fontWeight: "500",
-  },
-  chipTextActive: {
-    color: "#ffffff",
-    fontWeight: "600",
-  },
-});

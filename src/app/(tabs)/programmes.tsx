@@ -1,13 +1,13 @@
 import React, { useState } from "react";
-import { Text, View, FlatList, TextInput, Pressable, Modal, Alert, ScrollView } from "react-native";
+import { Text, View, FlatList, Pressable, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router"; 
-import { styles } from "../../styles";
+import { commonStyles, theme } from "../../styles";
 import { usePrograms } from "../../context/ProgramContext";
-import { NewProgramModal } from "../../components/NewProgramModal.tsx"
+import { NewProgramModal } from "../../components/NewProgramModal";
 
 export default function ProgrammesScreen() {
-  const { programs, addEmptyProgram, deleteProgram } = usePrograms();
+  const { programs, addEmptyProgram } = usePrograms();
 
   const [isAddingProgram, setIsAddingProgram] = useState<boolean>(false);
   const [newProgramName, setNewProgramName] = useState("");
@@ -16,7 +16,7 @@ export default function ProgrammesScreen() {
 
   const handleAddProgram = () => {
     setIsAddingProgram(true);
-  }
+  };
   
   const acceptNewProgram = async () => {
     setNewProgramNameExistsError(false);
@@ -24,78 +24,71 @@ export default function ProgrammesScreen() {
     const newProgramId = await addEmptyProgram(newProgramName);
     if (newProgramId === "fieldEmpty") {
       setNewProgramNameEmptyError(true);
-      return
+      return;
     }
     if (newProgramId === "idExists") {
       setNewProgramNameExistsError(true);
-      return
+      return;
     }
     setIsAddingProgram(false);
     setNewProgramName("");
     router.push(`/program/${newProgramId}/edit`);
-  }
+  };
 
   const declineNewProgram = () => {
     setIsAddingProgram(false);
     setNewProgramName("");
     setNewProgramNameExistsError(false);
     setNewProgramNameEmptyError(false);
-  }
+  };
   
   return (
-    <View style={styles.container}>
-      <View style={{flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20}}>
-	<View>
-	  <Text style={styles.headerTitle}>Mes programmes</Text>
-	  <Text style={styles.subtitle}>{programs.length} programmes enregistrés</Text>
-	</View>
-	<Pressable style={styles.primaryButton} onPress={handleAddProgram}>
-	  <Ionicons name="add-outline" size={24} color={"#ffffff"}/>
-	</Pressable>
+    <View style={commonStyles.container}>
+      <View style={commonStyles.headerRow}>
+        <View>
+          <Text style={commonStyles.headerTitle}>Mes programmes</Text>
+          <Text style={commonStyles.subtitle}>{programs.length} programmes enregistrés</Text>
+        </View>
+        <Pressable style={commonStyles.primaryButton} onPress={handleAddProgram}>
+          <Ionicons name="add-outline" size={24} color={theme.colors.textWhite}/>
+        </Pressable>
       </View>
 
-<FlatList
+      <FlatList
         data={programs}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <Pressable
             onPress={() => {
-              console.log(item.id);
               router.push(`/program/${item.id}/details`);
             }}
           >
-            <View style={styles.card}>
-              <View
-                style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                }}
-              >
+            <View style={commonStyles.card}>
+              <View style={commonStyles.rowBetween}>
                 <ScrollView
                   horizontal
                   nestedScrollEnabled
                   showsHorizontalScrollIndicator={false}
-                  style={{ flex: 1, marginRight: 8 }}
+                  style={commonStyles.flex1}
                 >
-                  <Text style={styles.cardTitle} numberOfLines={1}>
+                  <Text style={commonStyles.cardTitle} numberOfLines={1}>
                     {item.name}
                   </Text>
                 </ScrollView>
-                <Ionicons name="chevron-forward" size={20} color="#8c9a92" />
+                <Ionicons name="chevron-forward" size={20} color={theme.colors.textMuted} style={commonStyles.iconMarginLeft} />
               </View>
             </View>
           </Pressable>
         )}
       />
       <NewProgramModal
-	visible={isAddingProgram}
-	onClose={declineNewProgram}
-	onConfirm={acceptNewProgram}
-	programName={newProgramName}
-	setProgramName={setNewProgramName}
-	programNameExistsError={newProgramNameExistsError}
-	programNameEmptyError={newProgramNameEmptyError}
+        visible={isAddingProgram}
+        onClose={declineNewProgram}
+        onConfirm={acceptNewProgram}
+        programName={newProgramName}
+        setProgramName={setNewProgramName}
+        programNameExistsError={newProgramNameExistsError}
+        programNameEmptyError={newProgramNameEmptyError}
       />
     </View>
   );

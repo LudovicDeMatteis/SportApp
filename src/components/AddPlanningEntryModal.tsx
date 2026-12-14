@@ -6,12 +6,13 @@ import {
   Pressable,
   ScrollView,
   TextInput,
-  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { styles } from "../styles";
+import { commonStyles, modalStyles, planningStyles, theme } from "../styles";
 import { ProgramSearchDropdown } from "./ProgramSearchDropdown";
-import { Program } from "../db/storage.ts";
+import { Program } from "../db/storage";
 
 interface AddPlanningEntryModalProps {
   isAddingEntry: boolean;
@@ -71,46 +72,43 @@ export function AddPlanningEntryModal({
       visible={isAddingEntry}
       onRequestClose={onDecline}
     >
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalContent}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={modalStyles.overlay}
+      >
+        <View style={modalStyles.content}>
           <ScrollView
-            contentContainerStyle={{ flexGrow: 1, paddingBottom: 40 }}
+            contentContainerStyle={modalStyles.contentScroll}
             keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
           >
-            <View
-              style={{
-                flexDirection: "row",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: 20,
-              }}
-            >
+            <View style={commonStyles.headerRow}>
               <Pressable onPress={onDecline}>
-                <Ionicons name="close-circle-outline" size={35} color={"#1b3022"} />
+                <Ionicons name="close-circle-outline" size={35} color={theme.colors.primary} />
               </Pressable>
-              <Text style={styles.headerTitle}>Planification</Text>
+              <Text style={commonStyles.headerTitle}>Planification</Text>
               <Pressable onPress={onAccept}>
-                <Ionicons name="checkmark-circle-outline" size={35} color={"#1b3022"} />
+                <Ionicons name="checkmark-circle-outline" size={35} color={theme.colors.primary} />
               </Pressable>
             </View>
 
             {errorMessage ? (
-              <Text style={localStyles.errorText}>{errorMessage}</Text>
+              <Text style={commonStyles.errorText}>{errorMessage}</Text>
             ) : null}
 
             {/* Programme */}
-            <Text style={styles.inputTitle}>Programme*</Text>
+            <Text style={commonStyles.inputTitle}>Programme*</Text>
             {selectedProgram ? (
-              <View style={localStyles.selectedBubbleWrapper}>
-                <View style={localStyles.selectedBubble}>
-                  <Text style={localStyles.selectedBubbleText}>
+              <View style={planningStyles.selectedBubbleWrapper}>
+                <View style={planningStyles.selectedBubble}>
+                  <Text style={planningStyles.selectedBubbleText}>
                     {selectedProgram.name}
                   </Text>
                   <Pressable
                     onPress={() => onSelectProgram(null)}
                     hitSlop={8}
                   >
-                    <Ionicons name="close-circle" size={20} color="#ffffff" />
+                    <Ionicons name="close-circle" size={20} color={theme.colors.textWhite} />
                   </Pressable>
                 </View>
               </View>
@@ -123,8 +121,8 @@ export function AddPlanningEntryModal({
             )}
 
             {/* Récurrence */}
-            <Text style={styles.inputTitle}>Fréquence</Text>
-            <View style={localStyles.rowWrap}>
+            <Text style={commonStyles.inputTitle}>Fréquence</Text>
+            <View style={planningStyles.rowWrap}>
               {REPEAT_OPTIONS.map((option) => {
                 const active = repeat === option.value;
                 return (
@@ -132,14 +130,14 @@ export function AddPlanningEntryModal({
                     key={option.value}
                     onPress={() => onChangeRepeat(option.value)}
                     style={[
-                      localStyles.chip,
-                      active && localStyles.chipActive,
+                      planningStyles.chip,
+                      active && planningStyles.chipActive,
                     ]}
                   >
                     <Text
                       style={[
-                        localStyles.chipText,
-                        active && localStyles.chipTextActive,
+                        planningStyles.chipText,
+                        active && planningStyles.chipTextActive,
                       ]}
                     >
                       {option.label}
@@ -152,8 +150,8 @@ export function AddPlanningEntryModal({
             {/* Jour de la semaine (utile pour repeat === 1 ou 2) */}
             {repeat !== 0 && (
               <>
-                <Text style={styles.inputTitle}>Jour de la semaine</Text>
-                <View style={localStyles.rowWrap}>
+                <Text style={commonStyles.inputTitle}>Jour de la semaine</Text>
+                <View style={planningStyles.rowWrap}>
                   {WEEKDAYS.map((day) => {
                     const active = weekday === day.value;
                     return (
@@ -161,14 +159,14 @@ export function AddPlanningEntryModal({
                         key={day.value}
                         onPress={() => onChangeWeekday(day.value)}
                         style={[
-                          localStyles.dayChip,
-                          active && localStyles.chipActive,
+                          planningStyles.dayChip,
+                          active && planningStyles.chipActive,
                         ]}
                       >
                         <Text
                           style={[
-                            localStyles.chipText,
-                            active && localStyles.chipTextActive,
+                            planningStyles.chipText,
+                            active && planningStyles.chipTextActive,
                           ]}
                         >
                           {day.label}
@@ -181,13 +179,13 @@ export function AddPlanningEntryModal({
             )}
 
             {/* Date de début / Date de session */}
-            <Text style={styles.inputTitle}>
+            <Text style={commonStyles.inputTitle}>
               {repeat === 0 ? "Date (YYYY-MM-DD)*" : "Date de début (YYYY-MM-DD)*"}
             </Text>
             <TextInput
-              style={styles.input}
+              style={commonStyles.input}
               placeholder="2026-11-26"
-              placeholderTextColor="#8c9a92"
+              placeholderTextColor={theme.colors.textMuted}
               value={startDate}
               onChangeText={onChangeStartDate}
               autoCapitalize="none"
@@ -196,11 +194,11 @@ export function AddPlanningEntryModal({
             {/* Date de fin (optionnelle pour les récurrences) */}
             {repeat !== 0 && (
               <>
-                <Text style={styles.inputTitle}>Date de fin (YYYY-MM-DD)</Text>
+                <Text style={commonStyles.inputTitle}>Date de fin (YYYY-MM-DD)</Text>
                 <TextInput
-                  style={styles.input}
+                  style={commonStyles.input}
                   placeholder="Optionnel — ex. 2026-12-31"
-                  placeholderTextColor="#8c9a92"
+                  placeholderTextColor={theme.colors.textMuted}
                   value={endDate}
                   onChangeText={onChangeEndDate}
                   autoCapitalize="none"
@@ -209,65 +207,7 @@ export function AddPlanningEntryModal({
             )}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
-
-const localStyles = StyleSheet.create({
-  rowWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 14,
-  },
-  selectedBubbleWrapper: {
-    alignItems: "center",
-    marginTop: 6,
-    marginBottom: 14,
-  },
-  selectedBubble: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: "#1b3022",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 20,
-  },
-  selectedBubbleText: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#ffffff",
-  },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 16,
-    backgroundColor: "#f0f2f1",
-  },
-  dayChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 12,
-    backgroundColor: "#f0f2f1",
-  },
-  chipActive: {
-    backgroundColor: "#1b3022",
-  },
-  chipText: {
-    fontSize: 13,
-    fontWeight: "500",
-    color: "#1b3022",
-  },
-  chipTextActive: {
-    color: "#ffffff",
-    fontWeight: "600",
-  },
-  errorText: {
-    color: "#d9534f",
-    fontSize: 13,
-    fontWeight: "600",
-    marginBottom: 10,
-  },
-});

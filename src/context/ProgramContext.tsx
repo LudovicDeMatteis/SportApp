@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { getPrograms, savePrograms, Program, Bloc, BlocItem } from "../db/storage";
 
+export { Program, Bloc, BlocItem };
+
 interface ProgramContextType {
   programs: Program[];
   loading: boolean;
@@ -16,7 +18,6 @@ export function ProgramProvider({ children }: { children: ReactNode }) {
   const [programs, setPrograms] = useState<Program[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
-  // Load programs when the app starts
   useEffect(() => {
     loadInitialData();
   }, []);
